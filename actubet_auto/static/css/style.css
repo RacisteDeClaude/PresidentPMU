@@ -1,0 +1,608 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg: #f6f5f0;
+    --surface: #ffffff;
+    --surface-2: #efede6;
+    --border: #dcd8cc;
+    --border-strong: #1c1917;
+    --text: #1c1917;
+    --muted: #57534e;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-text: #ffffff;
+    --vrai: #059669;
+    --vrai-bg: #ecfdf5;
+    --faux: #e11d48;
+    --faux-bg: #fff1f2;
+    --gold: #b45309;
+    --gold-bg: #fef3c7;
+    --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
+    --shadow-md: 0 8px 24px -4px rgba(28, 25, 23, 0.08);
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding-bottom: 5rem;
+    -webkit-font-smoothing: antialiased;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+/* HEADER EDITORIAL */
+.topbar {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border-strong);
+    padding: 1.15rem 0;
+    margin-bottom: 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.topbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.brand .logo {
+    font-size: 1.9rem;
+    background: var(--text);
+    color: var(--surface);
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+}
+
+.brand h1 {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1.1;
+}
+
+.brand p {
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+.user-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.wallet-badge {
+    background: var(--gold-bg);
+    border: 1px solid #f59e0b;
+    color: var(--gold);
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+}
+
+input, select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.55rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+/* BOUTONS */
+.btn {
+    padding: 0.55rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.84rem;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-sm {
+    padding: 0.32rem 0.65rem;
+    font-size: 0.76rem;
+}
+
+.btn-primary {
+    background: var(--text);
+    color: var(--surface);
+}
+.btn-primary:hover {
+    background: #33302e;
+}
+
+.btn-oracle {
+    background: var(--primary);
+    color: var(--primary-text);
+}
+.btn-oracle:hover {
+    background: var(--primary-hover);
+}
+
+.btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border-color: var(--border);
+}
+.btn-secondary:hover {
+    background: #e5e2d9;
+}
+
+.btn-vrai {
+    background: var(--vrai-bg);
+    color: var(--vrai);
+    border: 1.5px solid var(--vrai);
+}
+.btn-vrai:hover {
+    background: var(--vrai);
+    color: #ffffff;
+}
+
+.btn-faux {
+    background: var(--faux-bg);
+    color: var(--faux);
+    border: 1.5px solid var(--faux);
+}
+.btn-faux:hover {
+    background: var(--faux);
+    color: #ffffff;
+}
+
+.btn-danger {
+    background: transparent;
+    color: var(--faux);
+    border-color: #fecdd3;
+}
+.btn-danger:hover {
+    background: var(--faux);
+    color: #ffffff;
+}
+
+.btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+}
+.btn-ghost:hover {
+    color: var(--text);
+    border-color: var(--text);
+    background: var(--surface-2);
+}
+
+/* NOTIFICATION ORACLE */
+.oracle-toast {
+    background: var(--vrai-bg);
+    border: 1.5px solid var(--vrai);
+    color: #065f46;
+    padding: 0.9rem 1.15rem;
+    border-radius: 10px;
+    margin-bottom: 1.25rem;
+    font-size: 0.9rem;
+    box-shadow: var(--shadow-sm);
+}
+.oracle-toast.hidden {
+    display: none;
+}
+
+/* BANDEAU ACTUALITÉS EN DIRECT */
+.news-ticker-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.news-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
+
+.news-header strong {
+    color: var(--faux);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.news-chips {
+    display: flex;
+    gap: 0.85rem;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+}
+
+.news-chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    min-width: 280px;
+    max-width: 330px;
+    font-size: 0.83rem;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.65rem;
+    transition: border-color 0.15s;
+}
+
+.news-chip:hover {
+    border-color: var(--text);
+}
+
+.news-chip-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 0.45rem;
+}
+
+.news-chip a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.76rem;
+}
+.news-chip a:hover {
+    text-decoration: underline;
+}
+
+/* NAVIGATION PAR ONGLETS */
+.nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+}
+
+.tab {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: all 0.15s;
+}
+
+.tab:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.tab.active {
+    background: var(--text);
+    color: var(--surface);
+}
+
+/* PANNEAUX FILTRES & CRÉATION */
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.filters-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 0.75rem;
+}
+@media (max-width: 760px) {
+    .filters-grid { grid-template-columns: 1fr; }
+}
+
+.add-panel summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--primary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.add-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.8rem;
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.full-span {
+    grid-column: 1 / -1;
+}
+
+/* EN-TÊTE DE SECTION */
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 1.5rem 0 1rem;
+}
+
+.section-header h2 {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+.badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+/* GRILLE DES CARTES DE MARCHÉS */
+.markets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 1.35rem;
+    margin-bottom: 2.5rem;
+}
+
+.market-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.market-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+.market-card.resolu-VRAI {
+    border: 2px solid var(--vrai);
+    background: linear-gradient(to bottom, #f0fdf4 0%, #ffffff 35%);
+}
+
+.market-card.resolu-FAUX {
+    border: 2px solid var(--faux);
+    background: linear-gradient(to bottom, #fff1f2 0%, #ffffff 35%);
+}
+
+.market-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cat-badge {
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.24rem 0.65rem;
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+.deadline {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.market-title {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.22rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+.market-desc {
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+
+.oracle-rule-tag {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 0.45rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+.oracle-rule-tag code {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* BARRE DE PROBABILITÉ VRAI / FAUX */
+.prob-bar-wrap {
+    margin: 0.2rem 0;
+}
+
+.prob-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 800;
+    margin-bottom: 0.3rem;
+}
+
+.prob-bar {
+    height: 10px;
+    background: var(--faux);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.prob-fill {
+    height: 100%;
+    background: var(--vrai);
+    transition: width 0.35s ease;
+}
+
+/* ZONE DE PARI */
+.bet-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    background: var(--bg);
+    padding: 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+.bet-amount-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.bet-amount-row input {
+    width: 105px;
+    text-align: right;
+    padding: 0.35rem 0.6rem;
+    font-weight: 700;
+}
+
+.bet-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+}
+
+.resolved-banner {
+    background: var(--bg);
+    padding: 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+}
+
+.resolved-status {
+    font-size: 0.95rem;
+    font-weight: 800;
+    margin-bottom: 0.3rem;
+}
+
+.resolved-proof {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-style: italic;
+}
+
+.market-footer {
+    margin-top: auto;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+/* HISTORIQUE DES PARIS */
+.bets-history-panel h3 {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1.25rem;
+    margin-bottom: 0.85rem;
+}
+
+.bets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bet-row {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 0.65rem 0.95rem;
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+}

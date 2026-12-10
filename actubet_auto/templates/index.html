@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ActuBet Auto — Paris VRAI / FAUX vérifiés automatiquement</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand">
+                <span class="logo">🤖📰</span>
+                <div>
+                    <h1>ActuBet Auto</h1>
+                    <p>Paris sur l'actualité classés automatiquement <strong>VRAI</strong> ou <strong>FAUX</strong> en temps réel</p>
+                </div>
+            </div>
+            <div class="user-switcher">
+                <button type="button" class="btn btn-oracle" onclick="verifierOracle()">🔄 Vérifier l'actu maintenant</button>
+                <span id="user-balance" class="wallet-badge">🪙 1000 pts</span>
+                <select id="active-user"></select>
+                <button type="button" class="btn btn-secondary" onclick="ajouterUtilisateur()">+ Parieur</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- BANNIÈRE DE NOTIFICATION DES RÉSOLUTIONS AUTOMATIQUES -->
+        <div id="oracle-toast" class="oracle-toast hidden"></div>
+
+        <!-- FLUX D'ACTUALITÉS EN DIRECT -->
+        <section class="news-ticker-panel">
+            <div class="news-header">
+                <strong>🔴 Flux RSS surveillé par l'Oracle automatique</strong>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="chargerActualitesLive()">↻ Actualiser le flux</button>
+            </div>
+            <div id="live-news-list" class="news-chips"></div>
+        </section>
+
+        <!-- NAVIGATION -->
+        <section class="nav-tabs">
+            <button id="btn-all" class="tab active" onclick="basculerVue('all')">🌍 Tous les paris</button>
+            <button id="btn-mine" class="tab" onclick="basculerVue('mine')">✍️ Mes paris créés</button>
+            <button id="btn-top5" class="tab" onclick="basculerVue('top5')">🔥 Top 5 Volumes</button>
+        </section>
+
+        <!-- RECHERCHE ET FILTRES -->
+        <section id="filters-panel" class="panel filters-grid">
+            <input type="text" id="search-q" placeholder="🔍 Rechercher un événement..." oninput="chargerEvenements()">
+            <select id="filter-categorie" onchange="chargerEvenements()">
+                <option value="">Toutes les catégories</option>
+                <option value="Politique">🏛️ Politique</option>
+                <option value="Économie">📈 Économie</option>
+                <option value="Tech & Science">🚀 Tech &amp; Science</option>
+                <option value="Sport">⚽ Sport</option>
+                <option value="Culture">🎬 Culture</option>
+            </select>
+            <select id="filter-statut" onchange="chargerEvenements()">
+                <option value="">Tous les états</option>
+                <option value="OUVERT">⏳ En attente de vérification</option>
+                <option value="RESOLU">✅ Classés VRAI / FAUX</option>
+            </select>
+            <button type="button" class="btn btn-ghost" onclick="reinitialiserFiltres()">Réinitialiser</button>
+        </section>
+
+        <!-- CRÉER UN NOUVEAU PARI AUTO-VÉRIFIÉ -->
+        <details class="panel add-panel" id="create-details">
+            <summary>➕ Créer un pari sur l'actualité (avec vérification automatique VRAI / FAUX)</summary>
+            <form id="form-ajout" class="add-form">
+                <input type="text" id="titre" placeholder="Affirmation à vérifier (ex: Le PSG gagne ce soir) *" required>
+                <select id="categorie" required>
+                    <option value="Économie">Économie</option>
+                    <option value="Politique">Politique</option>
+                    <option value="Tech & Science">Tech &amp; Science</option>
+                    <option value="Sport">Sport</option>
+                    <option value="Culture">Culture</option>
+                </select>
+                <input type="date" id="date_cloture" title="Date limite avant classement FAUX" required>
+
+                <select id="type_oracle" onchange="majPlaceholderRegle()" required>
+                    <option value="MOTS_CLES_RSS">📰 Oracle RSS (Mots-clés dans les titres d'actu)</option>
+                    <option value="CRYPTO_EUR">₿ Oracle Crypto (Cours Bitcoin en €)</option>
+                    <option value="METEO_PARIS">🌤️ Oracle Météo (Température Paris °C)</option>
+                </select>
+
+                <input type="text" id="regle_oracle" placeholder="Mots-clés séparés par virgule (ex: psg,victoire,qualifie) *" required>
+
+                <input type="number" id="cote_vrai" step="0.05" min="1.05" max="20" value="1.85" placeholder="Cote VRAI" required>
+                <input type="number" id="cote_faux" step="0.05" min="1.05" max="20" value="1.95" placeholder="Cote FAUX" required>
+                <input type="text" id="description" placeholder="Précisions sur la condition..." class="full-span">
+                <button type="submit" class="btn btn-primary">Publier et activer la surveillance auto</button>
+            </form>
+        </details>
+
+        <!-- GRILLE DES PARIS -->
+        <section>
+            <div class="section-header">
+                <h2 id="view-title">Événements surveillés</h2>
+                <span id="events-count" class="badge">0 événement</span>
+            </div>
+            <div id="catalogue" class="markets-grid"></div>
+        </section>
+
+        <!-- HISTORIQUE DES PARIS -->
+        <section class="panel bets-history-panel">
+            <h3>🎟️ Derniers paris placés</h3>
+            <div id="bets-list" class="bets-list"></div>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
