@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto text-center py-16 kairos-card p-8">
+  <p class="text-5xl font-extrabold text-blue-400 mb-3">{{ code }}</p>
+  <h1 class="text-xl font-bold mb-4">{{ title }}</h1>
+  <a href="{{ url_for('main.index') }}" class="btn-kairos-primary px-5 py-2.5 text-sm inline-block">Retour à l'accueil</a>
+</div>
+{% endblock %}

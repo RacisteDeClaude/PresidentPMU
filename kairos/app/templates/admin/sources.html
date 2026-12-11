@@ -1,0 +1,71 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Sources d'Actualités — Admin KAIROS{% endblock %}
+{% block admin_title %}Gestion des Sources d'Actualités{% endblock %}
+
+{% block admin_content %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <div class="lg:col-span-8 space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold text-white">Sources configurées ({{ sources|length }})</h2>
+      <form method="POST" action="{{ url_for('admin.ingest_now') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Collecter maintenant</button>
+      </form>
+    </div>
+    <div class="space-y-3">
+      {% for src in sources %}
+      <div class="bg-surface border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full {% if src.is_active %}bg-emerald-400{% else %}bg-slate-600{% endif %}"></span>
+            <h3 class="font-bold text-white truncate">{{ src.name }}</h3>
+            <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] uppercase">{{ src.source_type }}</span>
+          </div>
+          <p class="text-xs text-slate-400 truncate mt-1">{{ src.endpoint_url }}</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <form method="POST" action="{{ url_for('admin.toggle_source', source_id=src.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">
+              {{ 'Désactiver' if src.is_active else 'Activer' }}
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.delete_source', source_id=src.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-xs font-semibold">Supprimer</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="lg:col-span-4 bg-surface border border-slate-800 rounded-2xl p-5 h-fit">
+    <h2 class="text-base font-bold text-white mb-4">Ajouter une source</h2>
+    <form method="POST" class="space-y-3.5">
+      {{ form.hidden_tag() }}
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">{{ form.name.label.text }}</label>
+        {{ form.name(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">{{ form.source_type.label.text }}</label>
+        {{ form.source_type(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">{{ form.endpoint_url.label.text }}</label>
+        {{ form.endpoint_url(placeholder="https://...", class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">{{ form.category_id.label.text }}</label>
+        {{ form.category_id(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">{{ form.reliability_score.label.text }}</label>
+        {{ form.reliability_score(step="0.05", class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      </div>
+      {{ form.submit(class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold cursor-pointer") }}
+    </form>
+  </div>
+</div>
+{% endblock %}

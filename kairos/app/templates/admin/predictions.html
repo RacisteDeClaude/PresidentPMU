@@ -1,0 +1,102 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Gestion Pronostics — Admin KAIROS{% endblock %}
+{% block admin_title %}Gestion & Résolution des Pronostics{% endblock %}
+
+{% block admin_content %}
+<form method="GET" class="bg-surface border border-slate-800 rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-3">
+  <input type="text" name="q" value="{{ q }}" placeholder="Rechercher un pronostic..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+  <select name="status" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tous les statuts</option>
+    <option value="pending_review" {% if status_filter == 'pending_review' %}selected{% endif %}>En revue humaine</option>
+    <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Ouverts</option>
+    <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Clôturés (à résoudre)</option>
+    <option value="disputed" {% if status_filter == 'disputed' %}selected{% endif %}>Contestés</option>
+    <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Résolus</option>
+    <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Annulés</option>
+  </select>
+  <label class="inline-flex items-center gap-2 text-sm text-slate-300">
+    <input type="checkbox" name="ai" value="1" {% if ai_only %}checked{% endif %}> Générés par IA
+  </label>
+  <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">Filtrer</button>
+</form>
+
+<div class="space-y-4">
+  {% for pred in pagination.items %}
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div class="space-y-1.5 flex-1">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded-full font-semibold
+            {% if pred.status == 'open' %}bg-emerald-500/20 text-emerald-300
+            {% elif pred.status == 'pending_review' %}bg-amber-500/20 text-amber-300
+            {% elif pred.status == 'closed' %}bg-orange-500/20 text-orange-300
+            {% elif pred.status == 'resolved' %}bg-blue-500/20 text-blue-300
+            {% elif pred.status == 'disputed' %}bg-rose-500/20 text-rose-300
+            {% else %}bg-slate-700 text-slate-300{% endif %}">
+            {{ pred.status|upper }}
+          </span>
+          {% if pred.is_ai_generated %}
+            <span class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-semibold">IA ({{ pred.ai_quality_score or '—' }}/100)</span>
+          {% endif %}
+          <span class="text-slate-400">{{ pred.category.name if pred.category else 'Général' }}</span>
+          <span class="text-slate-500">· Clôture : {{ pred.closes_at.strftime('%d/%m/%Y %H:%M') }} UTC</span>
+        </div>
+        <a href="{{ url_for('predictions.detail', slug=pred.slug) }}" class="text-base font-bold text-white hover:text-blue-400 block">{{ pred.title }}</a>
+        <p class="text-xs text-slate-400">
+          Pool : <span class="font-mono text-emerald-400">{{ pred.total_pool }} pts</span> ·
+          {{ pred.participants_count }} participants ·
+          Source : <span class="text-slate-300">{{ pred.verification_source[:90] }}</span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        {% if pred.status in ('draft', 'pending_review') %}
+        <form method="POST" action="{{ url_for('admin.approve_pred', prediction_id=pred.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Approuver & Publier</button>
+        </form>
+        {% endif %}
+        {% if pred.is_editable %}
+        <a href="{{ url_for('admin.edit_prediction', prediction_id=pred.id) }}" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Éditer</a>
+        {% endif %}
+        {% if pred.status not in ('resolved', 'cancelled') %}
+        <form method="POST" action="{{ url_for('admin.ai_suggest_resolution', prediction_id=pred.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="px-3 py-1.5 rounded-xl bg-violet-600/30 hover:bg-violet-600/50 text-violet-200 text-xs font-semibold">Aide résolution IA</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if pred.status not in ('resolved', 'cancelled') %}
+    <div class="mt-4 pt-4 border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <form method="POST" action="{{ url_for('admin.resolve_pred', prediction_id=pred.id) }}" class="lg:col-span-2 flex flex-wrap items-center gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="winning_option_id" required class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+          <option value="">— Option gagnante —</option>
+          {% for opt in pred.options %}
+            <option value="{{ opt.id }}">{{ opt.label }} ({{ opt.probability_pct }}% · {{ opt.total_staked }} pts)</option>
+          {% endfor %}
+        </select>
+        <input type="url" name="evidence_url" placeholder="URL preuve officielle..." class="flex-1 min-w-[170px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+        <input type="text" name="notes" placeholder="Notes de résolution..." class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+        <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Résoudre & Payer</button>
+      </form>
+
+      {% if current_user.is_admin %}
+      <form method="POST" action="{{ url_for('admin.cancel_pred', prediction_id=pred.id) }}" class="flex items-center gap-2 lg:justify-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="reason" placeholder="Motif annulation..." class="w-40 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+        <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 text-xs font-semibold">Annuler & Rembourser</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="bg-surface border border-slate-800 rounded-2xl p-10 text-center text-slate-400">
+    Aucun pronostic ne correspond à ces filtres.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

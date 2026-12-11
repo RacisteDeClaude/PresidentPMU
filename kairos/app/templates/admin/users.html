@@ -1,0 +1,97 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Gestion Utilisateurs — Admin KAIROS{% endblock %}
+{% block admin_title %}Gestion des Utilisateurs{% endblock %}
+
+{% block admin_content %}
+<form method="GET" class="bg-surface border border-slate-800 rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-3">
+  <input type="text" name="q" value="{{ q }}" placeholder="Rechercher pseudo ou e-mail..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-blue-500 focus:outline-none">
+  <select name="role" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+    <option value="">Tous les rôles</option>
+    <option value="user" {% if role_filter == 'user' %}selected{% endif %}>Utilisateurs</option>
+    <option value="moderator" {% if role_filter == 'moderator' %}selected{% endif %}>Modérateurs</option>
+    <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Administrateurs</option>
+  </select>
+  <label class="inline-flex items-center gap-2 text-sm text-slate-300 px-2">
+    <input type="checkbox" name="banned" value="1" {% if banned_only %}checked{% endif %} class="rounded bg-slate-900 border-slate-700">
+    Bannis uniquement
+  </label>
+  <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">Filtrer</button>
+</form>
+
+<div class="bg-surface border border-slate-800 rounded-2xl overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-slate-900/80 text-xs uppercase text-slate-400 border-b border-slate-800">
+        <tr>
+          <th class="px-4 py-3">Utilisateur</th>
+          <th class="px-4 py-3">Rôle & Statut</th>
+          <th class="px-4 py-3">Portefeuille</th>
+          <th class="px-4 py-3">Stats</th>
+          <th class="px-4 py-3">Actions rapides</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/70">
+        {% for u in pagination.items %}
+        <tr class="hover:bg-slate-900/40">
+          <td class="px-4 py-3.5">
+            <a href="{{ url_for('social.public_profile', username=u.username) }}" class="font-semibold text-white hover:text-blue-400">@{{ u.username }}</a>
+            <p class="text-xs text-slate-400">{{ u.email }}</p>
+            <p class="text-[11px] text-slate-500">Inscrit le {{ u.created_at.strftime('%d/%m/%Y') }}</p>
+          </td>
+          <td class="px-4 py-3.5">
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if u.role == 'admin' %}bg-violet-500/20 text-violet-300{% elif u.role == 'moderator' %}bg-blue-500/20 text-blue-300{% else %}bg-slate-800 text-slate-300{% endif %}">
+              {{ u.role }}
+            </span>
+            {% if u.is_banned %}
+              <span class="ml-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300">Banni</span>
+              {% if u.ban_reason %}<p class="text-[11px] text-rose-400 mt-1">{{ u.ban_reason }}</p>{% endif %}
+            {% endif %}
+          </td>
+          <td class="px-4 py-3.5 font-mono font-bold text-emerald-400">
+            {{ "{:,}".format(u.profile.points_balance if u.profile else 0).replace(",", " ") }} pts
+          </td>
+          <td class="px-4 py-3.5 text-xs text-slate-300">
+            {% if u.profile %}
+              {{ u.profile.total_predictions }} paris · {{ u.profile.win_rate }}% précision
+            {% endif %}
+          </td>
+          <td class="px-4 py-3.5 space-y-2">
+            {% if current_user.is_admin and u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.change_role', user_id=u.id) }}" class="flex items-center gap-1.5">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                <option value="user" {% if u.role == 'user' %}selected{% endif %}>user</option>
+                <option value="moderator" {% if u.role == 'moderator' %}selected{% endif %}>moderator</option>
+                <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>admin</option>
+              </select>
+              <button class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Rôle</button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.adjust_points', user_id=u.id) }}" class="flex items-center gap-1.5">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="number" name="delta" placeholder="+/- pts" required class="w-24 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <input type="text" name="reason" placeholder="Motif..." class="w-28 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <button class="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 text-xs font-semibold">Solde</button>
+            </form>
+            {% endif %}
+            {% if u.id != current_user.id and not u.is_admin %}
+            <form method="POST" action="{{ url_for('admin.ban_user', user_id=u.id) }}" class="flex items-center gap-1.5">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="{{ 'unban' if u.is_banned else 'ban' }}">
+              {% if not u.is_banned %}
+              <input type="text" name="reason" placeholder="Motif suspension" class="w-32 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+              <button class="px-2.5 py-1 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-300 text-xs font-semibold">Bannir</button>
+              {% else %}
+              <button class="px-2.5 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 text-xs font-semibold">Réactiver</button>
+              {% endif %}
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Aucun utilisateur trouvé.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

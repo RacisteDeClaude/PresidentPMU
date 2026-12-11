@@ -1,0 +1,95 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: kairos_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-kairos_root_secret_2026}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kairos_db}
+      MYSQL_USER: ${MYSQL_USER:-kairos_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-kairos_pass_2026}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - kairos_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-kairos_root_secret_2026}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: kairos_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - kairos_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: kairos_web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-kairos_user}:${MYSQL_PASSWORD:-kairos_pass_2026}@db:3306/${MYSQL_DATABASE:-kairos_db}?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "flask init-db && flask seed-db && gunicorn --bind 0.0.0.0:5000 --workers 4 --threads 2 run:app"
+
+  celery_worker:
+    build: .
+    container_name: kairos_celery_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-kairos_user}:${MYSQL_PASSWORD:-kairos_pass_2026}@db:3306/${MYSQL_DATABASE:-kairos_db}?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A celery_worker.celery worker --loglevel=info --concurrency=2
+
+  celery_beat:
+    build: .
+    container_name: kairos_celery_beat
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-kairos_user}:${MYSQL_PASSWORD:-kairos_pass_2026}@db:3306/${MYSQL_DATABASE:-kairos_db}?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A celery_worker.celery beat --loglevel=info
+
+volumes:
+  kairos_mysql_data:
+  kairos_redis_data:

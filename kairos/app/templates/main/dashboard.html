@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+  <div>
+    <h1 class="text-2xl font-bold">Tableau de bord — {{ profile.display_name }}</h1>
+    <p class="text-sm text-slate-400">Rang : <span class="text-violet-300 font-semibold">{{ profile.level.name }}</span> · Série actuelle : {{ profile.current_streak }}</p>
+  </div>
+  <div class="flex gap-3">
+    <form method="POST" action="{{ url_for('main.claim_daily') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-sm font-medium hover:bg-emerald-600/30">
+        Réclamer bonus quotidien
+      </button>
+    </form>
+    <a href="{{ url_for('predictions.create') }}" class="btn-kairos-primary px-4 py-2 text-sm">+ Créer un pronostic</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+  <div class="kairos-card p-4">
+    <p class="text-xs text-slate-400">Solde virtuel</p>
+    <p class="text-2xl font-bold text-blue-400 mt-1" data-counter="{{ profile.points_balance }}">{{ profile.points_balance }}</p>
+  </div>
+  <div class="kairos-card p-4">
+    <p class="text-xs text-slate-400">Pronostics</p>
+    <p class="text-2xl font-bold text-white mt-1">{{ profile.total_predictions }}</p>
+  </div>
+  <div class="kairos-card p-4">
+    <p class="text-xs text-slate-400">Taux de réussite</p>
+    <p class="text-2xl font-bold text-emerald-400 mt-1">{{ profile.win_rate }}%</p>
+  </div>
+  <div class="kairos-card p-4">
+    <p class="text-xs text-slate-400">Gagnés (7j)</p>
+    <p class="text-2xl font-bold text-violet-400 mt-1">+{{ weekly_points }}</p>
+  </div>
+  <div class="kairos-card p-4">
+    <p class="text-xs text-slate-400">Classement général</p>
+    <p class="text-2xl font-bold text-white mt-1">#{{ personal_rank or "-" }}</p>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 space-y-6">
+    <div class="kairos-card p-5">
+      <h2 class="font-bold text-base mb-4">Nouveaux pronostics générés par l'IA</h2>
+      <div class="space-y-3">
+        {% for p in ai_latest_predictions %}
+          <a href="{{ url_for('predictions.detail', slug=p.slug) }}" class="block p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-violet-500/40">
+            <div class="flex justify-between text-xs text-violet-300 mb-1">
+              <span>{{ p.category.name }}</span>
+              <span>Score IA : {{ p.ai_quality_score or 85 }}/100</span>
+            </div>
+            <p class="font-medium text-sm text-white">{{ p.title }}</p>
+          </a>
+        {% else %}
+          <p class="text-sm text-slate-400">Aucun pronostic IA récent.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="kairos-card p-5">
+      <h2 class="font-bold text-base mb-4">Mes derniers pronostics</h2>
+      <div class="space-y-2.5">
+        {% for v in recent_votes %}
+          <div class="p-3 rounded-xl bg-slate-900/60 flex items-center justify-between text-sm">
+            <div>
+              <a href="{{ url_for('predictions.detail', slug=v.prediction.slug) }}" class="font-medium text-white hover:text-blue-400">{{ v.prediction.title[:70] }}</a>
+              <p class="text-xs text-slate-400">Choix : {{ v.option.label }} · Mise : {{ v.points_staked }} pts</p>
+            </div>
+            <span class="px-2.5 py-1 rounded text-xs font-semibold
+              {% if v.status == 'won' %}bg-emerald-500/20 text-emerald-300
+              {% elif v.status == 'lost' %}bg-red-500/20 text-red-300
+              {% else %}bg-blue-500/20 text-blue-300{% endif %}">
+              {{ v.status }}
+            </span>
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-400">Vous n'avez pas encore placé de pronostic.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="kairos-card p-5">
+      <h2 class="font-bold text-base mb-4">Grand livre des transactions</h2>
+      <div class="space-y-2.5 text-xs">
+        {% for tx in transactions %}
+          <div class="flex items-center justify-between py-2 border-b border-slate-800/70">
+            <span class="text-slate-300 truncate max-w-[190px]">{{ tx.description }}</span>
+            <span class="font-bold {% if tx.amount >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">
+              {% if tx.amount >= 0 %}+{% endif %}{{ tx.amount }} pts
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

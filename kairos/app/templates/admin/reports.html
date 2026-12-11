@@ -1,0 +1,44 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Modération & Signalements — Admin KAIROS{% endblock %}
+{% block admin_title %}Modération & Signalements{% endblock %}
+
+{% block admin_content %}
+<div class="flex flex-wrap gap-2 mb-6 text-sm">
+  {% for st, lbl in [('open', 'Ouverts'), ('investigating', 'En examen'), ('resolved', 'Résolus'), ('dismissed', 'Rejetés'), ('all', 'Tous')] %}
+  <a href="{{ url_for('admin.reports', status=st) }}" class="px-3.5 py-1.5 rounded-xl font-medium {% if status_filter == st %}bg-blue-600 text-white{% else %}bg-surface border border-slate-800 text-slate-300{% endif %}">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div class="space-y-4">
+  {% for rep in pagination.items %}
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <div class="flex items-center gap-2 text-xs mb-2">
+      <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold uppercase">{{ rep.target_type }} #{{ rep.target_id }}</span>
+      <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">{{ rep.status }}</span>
+      <span class="text-slate-400">Signalé par @{{ rep.reporter.username }}</span>
+    </div>
+    <p class="text-sm font-semibold text-white">{{ rep.reason }}</p>
+    {% if rep.details %}<p class="text-xs text-slate-400 mt-1">{{ rep.details }}</p>{% endif %}
+    {% if rep.status in ('open', 'investigating') %}
+    <form method="POST" action="{{ url_for('admin.handle_report_route', report_id=rep.id) }}" class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select name="status" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+        <option value="resolved">Marquer résolu</option>
+        <option value="investigating">En investigation</option>
+        <option value="dismissed">Rejeter le signalement</option>
+      </select>
+      <input type="text" name="resolution_note" placeholder="Décision / motif..." class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+      <label class="inline-flex items-center gap-1.5 text-xs text-rose-300">
+        <input type="checkbox" name="soft_delete_target" value="1"> Masquer la cible
+      </label>
+      <button type="submit" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Valider</button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="bg-surface border border-slate-800 rounded-2xl p-10 text-center text-slate-400">
+    Aucun signalement dans cette catégorie.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

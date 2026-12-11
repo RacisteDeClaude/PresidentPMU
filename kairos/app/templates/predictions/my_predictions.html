@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Mes pronostics</h1>
+<div class="space-y-3">
+  {% for v in votes %}
+    <div class="kairos-card p-4 flex items-center justify-between">
+      <div>
+        <a href="{{ url_for('predictions.detail', slug=v.prediction.slug) }}" class="font-semibold text-white hover:text-blue-400">{{ v.prediction.title }}</a>
+        <p class="text-xs text-slate-400 mt-1">Réponse : {{ v.option.label }} · Mise : {{ v.points_staked }} pts · Gain potentiel : {{ v.potential_payout }} pts</p>
+      </div>
+      <span class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-800">{{ v.status }}</span>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

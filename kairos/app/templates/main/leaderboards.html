@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Classements mondiaux</h1>
+<div class="flex flex-wrap gap-2 mb-6">
+  {% for key, label in [('general', 'Général'), ('weekly', 'Hebdomadaire'), ('monthly', 'Mensuel'), ('accuracy', 'Taux de réussite'), ('friends', 'Entre amis')] %}
+    <a href="{{ url_for('main.leaderboards', type=key) }}" class="px-4 py-2 rounded-xl text-xs font-semibold {% if board_type == key %}btn-kairos-primary{% else %}bg-slate-900 border border-slate-800 text-slate-300{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+<div class="kairos-card overflow-hidden">
+  <table class="w-full text-sm text-left">
+    <thead class="bg-slate-900/90 text-xs uppercase text-slate-400">
+      <tr>
+        <th class="px-4 py-3">Rang</th>
+        <th class="px-4 py-3">Analyste</th>
+        <th class="px-4 py-3">Niveau</th>
+        <th class="px-4 py-3">Réussite</th>
+        <th class="px-4 py-3 text-right">Points</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-800/80">
+      {% for item in entries %}
+        <tr class="hover:bg-slate-900/40">
+          <td class="px-4 py-3 font-bold">#{{ item.rank }}</td>
+          <td class="px-4 py-3">
+            <a href="{{ url_for('social.public_profile', username=item.username) }}" class="font-semibold text-white hover:text-blue-400">@{{ item.username }}</a>
+          </td>
+          <td class="px-4 py-3 text-xs">{{ item.level_name }}</td>
+          <td class="px-4 py-3 text-emerald-400">{{ item.win_rate }}%</td>
+          <td class="px-4 py-3 text-right font-bold text-blue-300">{{ item.points }} pts</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

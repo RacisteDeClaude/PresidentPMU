@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto kairos-card p-7">
+  <h1 class="text-2xl font-bold mb-2">Connexion à KAIROS</h1>
+  <p class="text-sm text-slate-400 mb-6">Accédez à votre portefeuille de points virtuels et vos duels.</p>
+  <form method="POST" class="space-y-4">
+    {{ form.hidden_tag() }}
+    <div>
+      <label class="block text-xs text-slate-300 mb-1">{{ form.identifier.label.text }}</label>
+      {{ form.identifier(class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+    </div>
+    <div>
+      <label class="block text-xs text-slate-300 mb-1">{{ form.password.label.text }}</label>
+      {{ form.password(class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+    </div>
+    <div class="flex items-center justify-between text-xs text-slate-400">
+      <label class="flex items-center gap-2">{{ form.remember_me() }} Rester connecté</label>
+      <a href="{{ url_for('auth.forgot_password') }}" class="text-blue-400 hover:underline">Mot de passe oublié ?</a>
+    </div>
+    {{ form.submit(class="w-full btn-kairos-primary py-2.5 text-sm cursor-pointer") }}
+  </form>
+</div>
+{% endblock %}

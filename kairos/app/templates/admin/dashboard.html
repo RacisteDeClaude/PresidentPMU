@@ -1,0 +1,151 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Back-Office — KAIROS{% endblock %}
+{% block admin_title %}Centre de Commandement{% endblock %}
+
+{% block admin_content %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Utilisateurs actifs</p>
+    <p class="text-3xl font-extrabold font-mono text-white mt-1">{{ kpis.total_users }}</p>
+    <p class="text-xs text-emerald-400 mt-1">+{{ kpis.new_users_24h }} sur 24h · {{ kpis.banned_users }} banni(s)</p>
+  </div>
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Pronostics ouverts</p>
+    <p class="text-3xl font-extrabold font-mono text-blue-400 mt-1">{{ kpis.open_predictions }}</p>
+    <p class="text-xs text-slate-400 mt-1">{{ kpis.pending_review_predictions }} en revue · {{ kpis.closed_awaiting_resolution }} à résoudre</p>
+  </div>
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Volume total engagé</p>
+    <p class="text-3xl font-extrabold font-mono text-emerald-400 mt-1">{{ "{:,}".format(kpis.total_volume).replace(",", " ") }} <span class="text-sm font-sans text-slate-400">pts</span></p>
+    <p class="text-xs text-slate-400 mt-1">{{ kpis.total_votes }} votes · {{ kpis.active_duels }} duel(s) actif(s)</p>
+  </div>
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <p class="text-xs uppercase tracking-wider text-slate-400">Moteur IA & Flux</p>
+    <p class="text-3xl font-extrabold font-mono text-violet-400 mt-1">{{ kpis.ai_predictions_count }}</p>
+    <p class="text-xs text-slate-400 mt-1">
+      Statut :
+      {% if ai_cfg.is_enabled %}<span class="text-emerald-400 font-semibold">Actif</span>{% else %}<span class="text-rose-400 font-semibold">En pause</span>{% endif %}
+      · {{ kpis.active_sources }} sources
+    </p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-bold text-white uppercase tracking-wider">Répartition par catégorie</h2>
+      <span class="text-xs text-slate-400">Temps réel</span>
+    </div>
+    <div class="h-56">
+      <canvas id="adminCategoriesChart"></canvas>
+    </div>
+  </div>
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-bold text-white uppercase tracking-wider">Performance du moteur IA</h2>
+      <span class="text-xs text-slate-400 font-mono">{{ "{:,}".format(ai_cfg.tokens_used_today).replace(",", " ") }} / {{ "{:,}".format(ai_cfg.daily_token_budget).replace(",", " ") }} tok</span>
+    </div>
+    <div class="h-56">
+      <canvas id="adminAiStatusChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5 space-y-5">
+    <div>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">File de validation humaine ({{ pending_predictions|length }})</h2>
+        <a href="{{ url_for('admin.predictions', status='pending_review') }}" class="text-xs text-blue-400 hover:underline">Tout voir</a>
+      </div>
+      {% if pending_predictions %}
+        <div class="space-y-2.5">
+          {% for pred in pending_predictions %}
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">{{ pred.title }}</p>
+              <p class="text-xs text-slate-400">Score IA : {{ pred.ai_quality_score or 'N/A' }}/100 · Clôture {{ pred.closes_at.strftime('%d/%m %H:%M') }}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <form method="POST" action="{{ url_for('admin.approve_pred', prediction_id=pred.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Approuver</button>
+              </form>
+              <a href="{{ url_for('admin.edit_prediction', prediction_id=pred.id) }}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Éditer</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-sm text-slate-400">Aucun pronostic en attente de validation.</p>
+      {% endif %}
+    </div>
+
+    <div class="pt-4 border-t border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">Pronostics clôturés à résoudre ({{ awaiting_resolution|length }})</h2>
+        <a href="{{ url_for('admin.predictions', status='closed') }}" class="text-xs text-blue-400 hover:underline">Gérer</a>
+      </div>
+      {% if awaiting_resolution %}
+        <div class="space-y-2.5">
+          {% for pred in awaiting_resolution %}
+          <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">{{ pred.title }}</p>
+              <p class="text-xs text-amber-300">{{ pred.status|upper }} · {{ pred.participants_count }} participants · {{ pred.total_pool }} pts</p>
+            </div>
+            <a href="{{ url_for('admin.predictions', status=pred.status) }}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0">Résoudre</a>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-sm text-slate-400">Tous les pronostics clôturés sont résolus.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bg-surface border border-slate-800 rounded-2xl p-5 space-y-5">
+    <div>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">Signalements ouverts ({{ open_reports|length }})</h2>
+        <a href="{{ url_for('admin.reports') }}" class="text-xs text-blue-400 hover:underline">Modérer</a>
+      </div>
+      {% if open_reports %}
+        <div class="space-y-2">
+          {% for rep in open_reports %}
+          <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">[{{ rep.target_type }} #{{ rep.target_id }}] {{ rep.reason }}</p>
+              <p class="text-xs text-slate-400">Par @{{ rep.reporter.username }} · {{ rep.created_at.strftime('%d/%m %H:%M') }}</p>
+            </div>
+            <a href="{{ url_for('admin.reports') }}" class="px-2.5 py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 text-xs font-semibold shrink-0">Traiter</a>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-sm text-slate-400">Aucun signalement en attente.</p>
+      {% endif %}
+    </div>
+
+    <div class="pt-4 border-t border-slate-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">Dernières actions d'audit</h2>
+        <a href="{{ url_for('admin.audit_logs') }}" class="text-xs text-blue-400 hover:underline">Historique complet</a>
+      </div>
+      <div class="space-y-2 text-xs">
+        {% for log in recent_logs %}
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-800/60">
+          <div>
+            <span class="font-mono text-blue-300">{{ log.action }}</span>
+            <span class="text-slate-400">par {{ log.admin.username if log.admin else 'Système' }}</span>
+          </div>
+          <span class="text-slate-500 font-mono">{{ log.created_at.strftime('%d/%m %H:%M') }}</span>
+        </div>
+        {% else %}
+        <p class="text-slate-400">Aucune action enregistrée pour le moment.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

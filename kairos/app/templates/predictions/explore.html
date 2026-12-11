@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <h1 class="text-2xl font-bold">Explorer les pronostics</h1>
+  <a href="{{ url_for('predictions.create') }}" class="btn-kairos-primary px-4 py-2 text-sm">+ Nouveau pronostic</a>
+</div>
+
+<form method="GET" class="kairos-card p-4 mb-6 grid md:grid-cols-4 gap-3">
+  <input type="text" name="q" value="{{ search_q }}" placeholder="Rechercher un événement..." class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" />
+  <select name="category" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm">
+    <option value="">Toutes les catégories</option>
+    {% for cat in categories %}
+      <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm">
+    <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Ouverts</option>
+    <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Résolus</option>
+    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tous</option>
+  </select>
+  <button type="submit" class="btn-kairos-primary py-2 text-sm">Filtrer</button>
+</form>
+
+<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+  {% for p in pagination.items %}
+    <a href="{{ url_for('predictions.detail', slug=p.slug) }}" class="kairos-card p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between text-xs mb-2">
+          <span class="text-blue-400 font-medium">{{ p.category.name }}</span>
+          <span class="text-slate-400 uppercase">{{ p.status }}</span>
+        </div>
+        <h2 class="font-semibold text-white mb-3">{{ p.title }}</h2>
+        <div class="space-y-2 mb-4">
+          {% for opt in p.options %}
+            <div class="flex justify-between text-xs bg-slate-900/70 px-3 py-1.5 rounded-lg">
+              <span>{{ opt.label }}</span>
+              <span class="text-blue-300 font-semibold">{{ opt.probability_pct }}%</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="text-xs text-slate-400 flex justify-between pt-3 border-t border-slate-800">
+        <span>{{ p.participants_count }} joueurs</span>
+        <span>{{ p.total_pool }} pts engagés</span>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% endblock %}

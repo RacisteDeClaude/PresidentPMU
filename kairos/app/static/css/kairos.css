@@ -1,0 +1,51 @@
+:root {
+  --bg-obsidian: #070B14;
+  --bg-surface: #0D1323;
+  --bg-card: rgba(17, 25, 45, 0.78);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --electric-blue: #3B82F6;
+  --vivid-violet: #8B5CF6;
+  --emerald-win: #10B981;
+  --crimson-loss: #EF4444;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.12), transparent 35%),
+    radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.12), transparent 38%);
+  color: #F8FAFC;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.kairos-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.kairos-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 12px 32px -10px rgba(59, 130, 246, 0.22);
+}
+
+.btn-kairos-primary {
+  background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.btn-kairos-primary:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px -6px rgba(139, 92, 246, 0.5);
+}
+
+.probability-bar {
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}

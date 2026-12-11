@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="kairos-card p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-bold">{{ profile.display_name }} <span class="text-sm text-slate-400">@{{ target_user.username }}</span></h1>
+    <p class="text-sm text-slate-300 mt-1">{{ profile.bio or "Analyste sur KAIROS." }}</p>
+    <p class="text-xs text-violet-300 mt-2">Rang : {{ profile.level.name }} · {{ profile.points_balance }} pts · Réussite : {{ profile.win_rate }}%</p>
+  </div>
+  {% if current_user.is_authenticated and current_user.id != target_user.id %}
+    <div class="flex gap-2">
+      <form method="POST" action="{{ url_for('social.follow_user', user_id=target_user.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold">{{ "Abonné" if is_following else "Suivre" }}</button>
+      </form>
+      {% if not is_friend %}
+        <form method="POST" action="{{ url_for('social.add_friend', user_id=target_user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button class="btn-kairos-primary px-4 py-2 text-xs">+ Ajouter en ami</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

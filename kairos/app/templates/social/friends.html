@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Amis & Communauté</h1>
+<form method="GET" class="kairos-card p-4 mb-6 flex gap-3">
+  <input type="text" name="q" value="{{ search_q }}" placeholder="Rechercher un utilisateur par pseudonyme..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm" />
+  <button type="submit" class="btn-kairos-primary px-5 py-2 text-sm">Rechercher</button>
+</form>
+
+{% if search_results %}
+  <div class="kairos-card p-5 mb-6">
+    <h2 class="font-bold text-sm mb-3">Résultats de recherche</h2>
+    {% for u in search_results %}
+      <div class="flex justify-between items-center py-2 border-b border-slate-800">
+        <span>@{{ u.username }}</span>
+        <form method="POST" action="{{ url_for('social.add_friend', user_id=u.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button class="btn-kairos-primary px-3 py-1 text-xs">Inviter</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="grid md:grid-cols-2 gap-6">
+  <div class="kairos-card p-5">
+    <h2 class="font-bold text-base mb-3">Demandes reçues ({{ incoming_requests|length }})</h2>
+    {% for req in incoming_requests %}
+      <div class="flex justify-between items-center py-2 border-b border-slate-800 text-sm">
+        <span>@{{ req.requester.username }}</span>
+        <div class="flex gap-2">
+          <form method="POST" action="{{ url_for('social.respond_friend', friendship_id=req.id, action='accept') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button class="px-3 py-1 rounded bg-emerald-600 text-xs">Accepter</button>
+          </form>
+          <form method="POST" action="{{ url_for('social.respond_friend', friendship_id=req.id, action='decline') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button class="px-3 py-1 rounded bg-slate-800 text-xs">Refuser</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="kairos-card p-5">
+    <h2 class="font-bold text-base mb-3">Mes amis ({{ friends_list|length }})</h2>
+    {% for f in friends_list %}
+      <div class="flex justify-between items-center py-2 border-b border-slate-800 text-sm">
+        <a href="{{ url_for('social.public_profile', username=f.username) }}" class="text-blue-300">@{{ f.username }}</a>
+        <a href="{{ url_for('duels.hub') }}" class="text-xs text-violet-400 hover:underline">Défier en duel →</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
