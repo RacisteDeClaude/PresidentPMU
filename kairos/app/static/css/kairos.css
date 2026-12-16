@@ -1,51 +1,314 @@
+/* ==========================================================================
+   KAIROS — palette
+   #00105B marine profond · #6061B6 indigo · #C9B5E0 lavande · #FCF9EC crème
+   Le marine fait les surfaces, le crème le texte et l'action principale,
+   la lavande est le seul accent, l'indigo reste dans les contours.
+   ========================================================================== */
 :root {
-  --bg-obsidian: #070B14;
-  --bg-surface: #0D1323;
-  --bg-card: rgba(17, 25, 45, 0.78);
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --electric-blue: #3B82F6;
-  --vivid-violet: #8B5CF6;
-  --emerald-win: #10B981;
-  --crimson-loss: #EF4444;
+  --k-abyss: #000B40;      /* fond de page */
+  --k-navy: #00105B;       /* surface de carte */
+  --k-raised: #0E1866;     /* surface surélevée : ligne active, champ */
+  --k-indigo: #6061B6;
+  --k-lavender: #C9B5E0;
+  --k-cream: #FCF9EC;
+
+  --text-1: #FCF9EC;       /* texte principal */
+  --text-2: #C6C2DE;       /* texte secondaire */
+  --text-3: #9F9DC9;       /* texte discret, méta */
+  --hairline: rgba(252, 249, 236, 0.08);
+  --hairline-strong: rgba(252, 249, 236, 0.16);
+
+  --bg-obsidian: var(--k-abyss);
+  --bg-surface: var(--k-raised);
+  --emerald-win: #6CC596;
+  --crimson-loss: #E5484D;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
-  background-color: var(--bg-obsidian);
-  background-image:
-    radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.12), transparent 35%),
-    radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.12), transparent 38%);
-  color: #F8FAFC;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--k-abyss);
+  color: var(--text-1);
+  font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Le serif de rédaction est réservé aux titres de page. */
+h1 {
+  font-family: 'Newsreader', Georgia, serif;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+::selection { background: var(--k-lavender); color: var(--k-navy); }
+
+:focus-visible {
+  outline: 2px solid var(--k-lavender);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---------- Cartes ---------- */
 .kairos-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
-  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  background: var(--k-navy);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
 }
+a.kairos-card:hover { border-color: var(--hairline-strong); background-color: #02145F; }
 
-.kairos-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(99, 102, 241, 0.45);
-  box-shadow: 0 12px 32px -10px rgba(59, 130, 246, 0.22);
-}
-
+/* ---------- Boutons ---------- */
 .btn-kairos-primary {
-  background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
-  color: #FFFFFF;
-  font-weight: 600;
-  border-radius: 0.75rem;
-  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--k-cream);
+  color: var(--k-navy);
+  font-weight: 500;
+  border-radius: 10px;
+  box-shadow: inset 0 -1px 0 rgba(0, 16, 91, 0.12);
+  transition: background-color 160ms var(--ease), transform 160ms var(--ease);
 }
+.btn-kairos-primary:hover { background: #EDE6D3; }
 
-.btn-kairos-primary:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -6px rgba(139, 92, 246, 0.5);
+.btn-kairos-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--k-raised);
+  border: 1px solid var(--hairline);
+  color: var(--text-1);
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 rgba(252, 249, 236, 0.06);
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
 }
+.btn-kairos-ghost:hover { border-color: var(--hairline-strong); background: #131F70; }
 
+/* ---------- Navigation ---------- */
+.nav-link { color: var(--text-2); transition: color 160ms var(--ease); }
+.nav-link:hover { color: var(--text-1); }
+
+.k-menu summary::-webkit-details-marker { display: none; }
+.k-menu-panel a,
+.k-menu-panel button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--text-2);
+  text-align: left;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.k-menu-panel a:hover,
+.k-menu-panel button:hover { background: var(--k-navy); color: var(--text-1); }
+
+/* ---------- Signature : la jauge de probabilité ----------
+   Rail fin gradué tous les 10 %, remplissage lavande plein.
+   Les traits de graduation restent visibles par-dessus le remplissage. */
+.k-gauge {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(252, 249, 236, 0.10);
+}
+.k-gauge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--k-abyss) calc(10% - 1px) 10%);
+  pointer-events: none;
+}
+.k-gauge .probability-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+}
 .probability-bar {
-  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--k-lavender);
+  border-radius: inherit;
+  transform-origin: left center;
+}
+
+/* Dans un classement, seule la première barre porte l'accent. */
+.probability-bar.k-bar-muted { background: #7576AB; }
+
+/* ---------- Hero ---------- */
+.k-hero-title {
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  max-width: 17ch;
+}
+
+.k-demo {
+  background: var(--k-navy);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 768px) { .k-demo { padding: 32px; } }
+
+.k-option {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.k-option:hover { background: rgba(252, 249, 236, 0.03); }
+.k-option--boxed { border-color: var(--hairline); }
+.k-option:has(input:checked) {
+  background: var(--k-raised);
+  border-color: var(--hairline-strong);
+  box-shadow: inset 0 1px 0 rgba(252, 249, 236, 0.06);
+}
+.k-option:has(input:focus-visible) { outline: 2px solid var(--k-lavender); outline-offset: 2px; }
+
+/* ---------- Champs de formulaire ---------- */
+.k-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.k-input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--k-raised);
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-1);
+  font-size: 14px;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+.k-input::placeholder { color: var(--text-3); }
+.k-input:hover { border-color: rgba(252, 249, 236, 0.24); }
+.k-input:focus { outline: none; border-color: var(--k-lavender); }
+textarea.k-input { line-height: 1.5; resize: vertical; }
+select.k-input { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239F9DC9' stroke-width='1.5' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+select.k-input option { background: var(--k-navy); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--k-lavender); }
+.k-field-error { margin-top: 6px; font-size: 13px; color: #F2A5A8; }
+
+/* ---------- Lignes de liste ---------- */
+.k-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--k-raised);
+}
+a.k-row { transition: background-color 160ms var(--ease); }
+a.k-row:hover { background: #131F70; }
+.k-meta { font-size: 14px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* ---------- Statut : texte discret précédé d'un point ---------- */
+.k-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.k-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--text-3);
+}
+.k-status--live::before { background: var(--k-lavender); }
+.k-status--positive::before { background: #6CC596; }
+.k-status--negative::before { background: #E5484D; }
+.k-status--warning::before { background: #E8B464; }
+
+/* ---------- Onglets segmentés ---------- */
+.k-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--k-navy);
+  border: 1px solid var(--hairline);
+}
+.k-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+  border: 1px solid transparent;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.k-tab:hover { color: var(--text-1); }
+.k-tab[aria-current="page"] {
+  background: var(--k-raised);
+  border-color: var(--hairline);
+  color: var(--text-1);
+  box-shadow: inset 0 1px 0 rgba(252, 249, 236, 0.06);
+}
+
+/* ---------- Tableaux ---------- */
+.k-table { width: 100%; font-size: 14px; text-align: left; }
+.k-table th {
+  height: 40px;
+  padding: 0 16px;
+  font-weight: 400;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--hairline);
+}
+.k-table td { height: 48px; padding: 0 16px; border-bottom: 1px solid var(--hairline); }
+.k-table tbody tr:last-child td { border-bottom: 0; }
+.k-table tbody tr { transition: background-color 160ms var(--ease); }
+.k-table tbody tr:hover { background: rgba(252, 249, 236, 0.03); }
+.k-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Boutons secondaires ---------- */
+.btn-kairos-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  color: var(--text-2);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.btn-kairos-quiet:hover { background: var(--k-raised); color: var(--text-1); }
+.btn-kairos-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: rgba(229, 72, 77, 0.14);
+  border: 1px solid rgba(229, 72, 77, 0.28);
+  color: #F2A5A8;
+  transition: background-color 160ms var(--ease);
+}
+.btn-kairos-danger:hover { background: rgba(229, 72, 77, 0.22); }
+
+/* ---------- États initiaux (seulement si JS + anime.js actifs) ---------- */
+.js.anim-ready main > *:not([data-shown]):not(:has([data-enter])),
+.js.anim-ready [data-enter]:not([data-shown]) { opacity: 0; }
+
+/* ---------- Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

@@ -1,21 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-xl mx-auto kairos-card p-7">
-  <h1 class="text-2xl font-bold mb-6">Paramètres du profil</h1>
-  <form method="POST" class="space-y-4">
+<div class="max-w-xl mx-auto">
+  <h1 class="text-3xl text-cream mb-8">Paramètres du profil</h1>
+  <form method="POST" class="kairos-card p-6 md:p-8 space-y-5">
     {{ form.hidden_tag() }}
     <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.display_name.label.text }}</label>
-      {{ form.display_name(class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
+      <label for="{{ form.display_name.id }}" class="k-label">{{ form.display_name.label.text }}</label>
+      {{ form.display_name(class="k-input") }}
+      {% for err in form.display_name.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
     </div>
     <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.bio.label.text }}</label>
-      {{ form.bio(rows=3, class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
+      <label for="{{ form.bio.id }}" class="k-label">{{ form.bio.label.text }}</label>
+      {{ form.bio(rows=3, class="k-input") }}
     </div>
-    <label class="flex items-center gap-2 text-xs text-slate-300">
-      {{ form.is_public() }} {{ form.is_public.label.text }}
+    <label class="flex items-center gap-3 text-sm text-slate-200">
+      {{ form.is_public(class="w-4 h-4") }} {{ form.is_public.label.text }}
     </label>
-    {{ form.submit(class="btn-kairos-primary px-5 py-2.5 text-sm cursor-pointer") }}
+    <div class="flex justify-end pt-5 border-t border-cream/10">
+      {{ form.submit(class="btn-kairos-primary h-10 px-5 text-sm cursor-pointer") }}
+    </div>
   </form>
 </div>
 {% endblock %}

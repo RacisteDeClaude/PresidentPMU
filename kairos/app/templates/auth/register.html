@@ -1,22 +1,24 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-md mx-auto kairos-card p-7">
-  <h1 class="text-2xl font-bold mb-2">Créer un compte</h1>
-  <p class="text-sm text-emerald-400 mb-6">+1 000 points virtuels offerts immédiatement à l'inscription.</p>
-  <form method="POST" class="space-y-4">
+<div class="max-w-sm mx-auto pt-8">
+  <h1 class="text-3xl text-cream">Créer un compte</h1>
+  <p class="text-sm text-slate-400 mt-1 mb-8">1 000 points virtuels offerts pour vos premiers pronostics</p>
+  <form method="POST" class="kairos-card p-6 space-y-5">
     {{ form.hidden_tag() }}
     {% for field in [form.username, form.email, form.password, form.confirm_password] %}
       <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ field.label.text }}</label>
-        {{ field(class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
-        {% for err in field.errors %}<p class="text-xs text-red-400 mt-1">{{ err }}</p>{% endfor %}
+        <label for="{{ field.id }}" class="k-label">{{ field.label.text }}</label>
+        {{ field(class="k-input") }}
+        {% for err in field.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
       </div>
     {% endfor %}
-    <label class="flex items-start gap-2 text-xs text-slate-300">
-      {{ form.accept_terms(class="mt-0.5") }}
+    <label class="flex items-start gap-3 text-sm text-slate-300 leading-6">
+      {{ form.accept_terms(class="w-4 h-4 mt-1") }}
       <span>{{ form.accept_terms.label.text }}</span>
     </label>
-    {{ form.submit(class="w-full btn-kairos-primary py-2.5 text-sm cursor-pointer") }}
+    {% for err in form.accept_terms.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
+    {{ form.submit(class="w-full btn-kairos-primary h-11 text-sm cursor-pointer") }}
   </form>
+  <p class="text-sm text-slate-400 text-center mt-6">Déjà inscrit ? <a href="{{ url_for('auth.login') }}" class="text-lavender hover:text-cream transition-colors">Se connecter</a></p>
 </div>
 {% endblock %}

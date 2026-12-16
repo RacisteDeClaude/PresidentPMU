@@ -1,0 +1,32 @@
+{# Petits composants partagés. Usage : {% from "_ui.html" import status %} #}
+
+{% set STATUS_LABELS = {
+  'active': ('En cours', 'live'),
+  'won': ('Gagné', 'positive'),
+  'lost': ('Perdu', 'negative'),
+  'refunded': ('Remboursé', 'neutral'),
+  'draft': ('Brouillon', 'neutral'),
+  'pending_review': ('En revue', 'warning'),
+  'open': ('Ouvert', 'live'),
+  'closed': ('Clôturé', 'neutral'),
+  'resolved': ('Résolu', 'positive'),
+  'disputed': ('Contesté', 'warning'),
+  'cancelled': ('Annulé', 'neutral'),
+  'pending': ('En attente', 'warning'),
+  'accepted': ('Accepté', 'live'),
+  'declined': ('Refusé', 'negative'),
+  'expired': ('Expiré', 'neutral'),
+  'draw': ('Égalité', 'neutral'),
+  'investigating': ('En examen', 'warning'),
+  'dismissed': ('Classé', 'neutral'),
+  'success': ('Réussi', 'positive'),
+  'rejected_low_score': ('Score trop bas', 'neutral'),
+  'duplicate': ('Doublon', 'neutral'),
+  'queued_human_review': ('À relire', 'warning'),
+  'error': ('Erreur', 'negative'),
+} %}
+
+{% macro status(value) -%}
+  {%- set item = STATUS_LABELS.get(value, (value|replace('_', ' ')|capitalize, 'neutral')) -%}
+  <span class="k-status k-status--{{ item[1] }}">{{ item[0] }}</span>
+{%- endmacro %}

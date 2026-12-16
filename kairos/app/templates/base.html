@@ -1,85 +1,136 @@
 <!DOCTYPE html>
 <html lang="fr" class="dark">
 <head>
+  <script>
+    (function (d) {
+      d.classList.add('js');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      d.classList.add('anim-ready');
+      /* filet de sécurité : si anime.js ne charge pas, on affiche tout */
+      setTimeout(function () { if (!window.anime) d.classList.remove('anim-ready'); }, 2500);
+    })(document.documentElement);
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}KAIROS — Plateforme d'Intelligence Prédictive{% endblock %}</title>
+  <title>{% block title %}KAIROS, pronostics sur l'actualité mondiale{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
+    /* Palette KAIROS : #00105B marine profond · #6061B6 indigo · #C9B5E0 lavande · #FCF9EC crème.
+       Les échelles Tailwind existantes sont remappées pour que tous les templates suivent. */
     tailwind.config = {
       darkMode: 'class',
-      theme: { extend: { colors: { obsidian: '#070B14', surface: '#0D1323' } } }
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+            display: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            obsidian: '#000B40',
+            surface: '#0E1866',
+            navy: '#00105B', indigo: '#6061B6', lavender: '#C9B5E0', cream: '#FCF9EC',
+            slate: { 50:'#FCF9EC',100:'#F3F0EC',200:'#E2DEEC',300:'#C6C2DE',400:'#9F9DC9',500:'#7576AB',600:'#4E518E',700:'#323A84',800:'#1F2A7A',900:'#0E1866',950:'#000B40' },
+            blue:  { 50:'#F0F0FA',100:'#E0E0F4',200:'#C3C3EA',300:'#A3A4DD',400:'#8283CB',500:'#6061B6',600:'#4D4EA0',700:'#3E3F86',800:'#32336B',900:'#282957',950:'#191A3A' },
+            violet:{ 50:'#FAF7FD',100:'#F2ECF9',200:'#E4D9F1',300:'#C9B5E0',400:'#B39AD2',500:'#9A7EC0',600:'#7F62A6',700:'#664E87',800:'#4F3D69',900:'#3A2D4E',950:'#241C31' },
+            emerald:{ 50:'#EFFAF4',100:'#D8F2E4',200:'#B4E5CB',300:'#8FD6B1',400:'#6CC596',500:'#4BAE7C',600:'#3A9065',700:'#2F7352',800:'#275B43',900:'#204A37',950:'#10281D' },
+          },
+        },
+      },
     };
   </script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js" defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/kairos.css') }}" />
 </head>
 <body class="min-h-screen flex flex-col">
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070B14]/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-      <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5 font-bold text-xl tracking-tight">
-        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-          <i data-lucide="radar" class="w-5 h-5 text-white"></i>
-        </span>
-        <span class="bg-gradient-to-r from-white via-blue-200 to-violet-300 bg-clip-text text-transparent">KAIROS</span>
+  <header class="sticky top-0 z-40 border-b border-cream/10 bg-obsidian/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-6">
+      <a href="{{ url_for('main.index') }}" class="flex items-center gap-2 text-cream">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="#C9B5E0" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 16a8 8 0 0 1 16 0"/>
+          <path d="M12 16l4.5-5"/>
+          <circle cx="12" cy="16" r="1.25" fill="#C9B5E0" stroke="none"/>
+        </svg>
+        <span class="text-lg font-medium tracking-wide">KAIROS</span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-5 text-sm text-slate-300">
-        <a href="{{ url_for('predictions.explore') }}" class="hover:text-white transition">Explorer</a>
-        <a href="{{ url_for('main.leaderboards') }}" class="hover:text-white transition">Classements</a>
-        <a href="{{ url_for('main.news_hub') }}" class="hover:text-white transition">Actualités IA</a>
+      <nav class="hidden lg:flex items-center gap-6 text-sm text-slate-300 whitespace-nowrap mr-auto">
+        <a href="{{ url_for('predictions.explore') }}" class="nav-link">Explorer</a>
+        <a href="{{ url_for('main.leaderboards') }}" class="nav-link">Classements</a>
+        <a href="{{ url_for('main.news_hub') }}" class="nav-link">Actualités</a>
         {% if current_user.is_authenticated %}
-          <a href="{{ url_for('main.dashboard') }}" class="hover:text-white transition">Dashboard</a>
-          <a href="{{ url_for('duels.hub') }}" class="hover:text-white transition">Duels</a>
-          <a href="{{ url_for('social.friends') }}" class="hover:text-white transition">Amis</a>
+          <a href="{{ url_for('main.dashboard') }}" class="nav-link">Tableau de bord</a>
+          <a href="{{ url_for('duels.hub') }}" class="nav-link">Duels</a>
+          <a href="{{ url_for('social.friends') }}" class="nav-link">Amis</a>
           {% if current_user.is_staff %}
-            <a href="{{ url_for('admin.dashboard') }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 hover:bg-violet-500/25 font-semibold transition">
-              <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link inline-flex items-center gap-2">
+              <i data-lucide="shield" class="w-4 h-4"></i> Admin
             </a>
           {% endif %}
         {% endif %}
       </nav>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
         {% if current_user.is_authenticated %}
-          <div class="px-3 py-1.5 rounded-lg bg-slate-900/90 border border-blue-500/30 text-xs font-semibold text-blue-300 flex items-center gap-1.5">
-            <i data-lucide="coins" class="w-4 h-4 text-blue-400"></i>
-            <span>{{ "{:,}".format(current_user.profile.points_balance).replace(",", " ") }} pts</span>
-          </div>
-          <a href="{{ url_for('social.notifications') }}" class="relative p-2 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-slate-700">
-            <i data-lucide="bell" class="w-4 h-4 text-slate-300"></i>
+          <a href="{{ url_for('main.dashboard') }}" class="hidden sm:inline-flex h-8 items-center gap-2 px-3 rounded-lg bg-surface border border-cream/10 text-sm text-cream whitespace-nowrap tabular-nums" title="Solde de points">
+            <i data-lucide="coins" class="w-4 h-4 text-slate-400"></i>
+            {{ "{:,}".format(current_user.profile.points_balance).replace(",", " ") }} pts
+          </a>
+          <a href="{{ url_for('social.notifications') }}" class="relative inline-flex w-8 h-8 items-center justify-center rounded-lg border border-cream/10 text-slate-300 hover:text-cream hover:bg-surface transition-colors" aria-label="Notifications">
+            <i data-lucide="bell" class="w-4 h-4"></i>
             {% if unread_notifications_count > 0 %}
-              <span class="absolute -top-1 -right-1 px-1.5 py-0.2 text-[10px] font-bold bg-violet-600 text-white rounded-full">{{ unread_notifications_count }}</span>
+              <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 text-xs leading-4 text-center font-medium bg-lavender text-navy rounded-full tabular-nums">{{ unread_notifications_count }}</span>
             {% endif %}
           </a>
-          <a href="{{ url_for('social.public_profile', username=current_user.username) }}" class="text-sm font-medium text-slate-200 hover:text-white">
-            @{{ current_user.username }}
-          </a>
-          <form method="POST" action="{{ url_for('auth.logout') }}">
+          <a href="{{ url_for('social.public_profile', username=current_user.username) }}" class="hidden md:inline text-sm text-slate-200 hover:text-cream transition-colors">@{{ current_user.username }}</a>
+          <form method="POST" action="{{ url_for('auth.logout') }}" class="hidden md:block">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <button type="submit" class="px-3 py-1.5 text-xs rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500">
-              Quitter
-            </button>
+            <button type="submit" class="h-8 px-3 text-sm rounded-lg text-slate-300 hover:text-cream hover:bg-surface transition-colors">Quitter</button>
           </form>
         {% else %}
-          <a href="{{ url_for('auth.login') }}" class="px-4 py-2 text-sm text-slate-300 hover:text-white">Connexion</a>
-          <a href="{{ url_for('auth.register') }}" class="btn-kairos-primary px-4 py-2 text-sm">Inscription (+1 000 pts)</a>
+          <a href="{{ url_for('auth.login') }}" class="px-3 text-sm text-slate-300 hover:text-cream transition-colors">Connexion</a>
+          <a href="{{ url_for('auth.register') }}" class="btn-kairos-primary h-9 px-4 text-sm">Inscription</a>
         {% endif %}
+
+        <details class="k-menu lg:hidden relative">
+          <summary class="list-none inline-flex w-8 h-8 items-center justify-center rounded-lg border border-cream/10 text-slate-300 cursor-pointer" aria-label="Menu">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+          </summary>
+          <nav class="k-menu-panel absolute right-0 mt-2 w-56 p-2 rounded-xl bg-surface border border-cream/10 flex flex-col text-sm">
+            <a href="{{ url_for('predictions.explore') }}">Explorer</a>
+            <a href="{{ url_for('main.leaderboards') }}">Classements</a>
+            <a href="{{ url_for('main.news_hub') }}">Actualités</a>
+            {% if current_user.is_authenticated %}
+              <a href="{{ url_for('main.dashboard') }}">Tableau de bord</a>
+              <a href="{{ url_for('duels.hub') }}">Duels</a>
+              <a href="{{ url_for('social.friends') }}">Amis</a>
+              <a href="{{ url_for('social.public_profile', username=current_user.username) }}">Mon profil</a>
+              {% if current_user.is_staff %}<a href="{{ url_for('admin.dashboard') }}">Admin</a>{% endif %}
+              <form method="POST" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit">Quitter</button>
+              </form>
+            {% endif %}
+          </nav>
+        </details>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-8">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         <div class="space-y-2 mb-6">
           {% for category, message in messages %}
-            <div class="p-4 rounded-xl border text-sm flex items-center justify-between
-              {% if category == 'success' %}bg-emerald-950/60 border-emerald-500/40 text-emerald-200
-              {% elif category == 'danger' %}bg-red-950/60 border-red-500/40 text-red-200
-              {% elif category == 'warning' %}bg-amber-950/60 border-amber-500/40 text-amber-200
-              {% else %}bg-blue-950/60 border-blue-500/40 text-blue-200{% endif %}">
+            <div data-flash class="px-4 py-3 rounded-xl border text-sm flex items-center justify-between
+              {% if category == 'success' %}bg-emerald-950/40 border-emerald-400/20 text-emerald-200
+              {% elif category == 'danger' %}bg-red-950/40 border-red-400/20 text-red-200
+              {% elif category == 'warning' %}bg-amber-950/40 border-amber-400/20 text-amber-200
+              {% else %}bg-surface border-cream/10 text-slate-200{% endif %}">
               <span>{{ message }}</span>
             </div>
           {% endfor %}
@@ -90,8 +141,8 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-    KAIROS — Plateforme de prédiction sur l'actualité mondiale · Points 100% virtuels sans valeur monétaire.
+  <footer class="border-t border-cream/10 py-6 text-center text-xs text-slate-400">
+    KAIROS, pronostics sur l'actualité mondiale. Les points sont virtuels et sans valeur monétaire.
   </footer>
 
   <script src="{{ url_for('static', filename='js/kairos.js') }}"></script>

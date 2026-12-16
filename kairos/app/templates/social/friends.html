@@ -1,54 +1,69 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">Amis & Communauté</h1>
-<form method="GET" class="kairos-card p-4 mb-6 flex gap-3">
-  <input type="text" name="q" value="{{ search_q }}" placeholder="Rechercher un utilisateur par pseudonyme..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm" />
-  <button type="submit" class="btn-kairos-primary px-5 py-2 text-sm">Rechercher</button>
+<h1 class="text-3xl text-cream mb-8">Amis</h1>
+
+<form method="GET" class="flex gap-2 mb-8 max-w-xl">
+  <label class="relative flex-1">
+    <span class="sr-only">Rechercher un joueur</span>
+    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+    <input type="text" name="q" value="{{ search_q }}" placeholder="Pseudonyme" class="k-input pl-9" />
+  </label>
+  <button type="submit" class="btn-kairos-ghost h-10 px-4 text-sm">Rechercher</button>
 </form>
 
 {% if search_results %}
-  <div class="kairos-card p-5 mb-6">
-    <h2 class="font-bold text-sm mb-3">Résultats de recherche</h2>
-    {% for u in search_results %}
-      <div class="flex justify-between items-center py-2 border-b border-slate-800">
-        <span>@{{ u.username }}</span>
-        <form method="POST" action="{{ url_for('social.add_friend', user_id=u.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <button class="btn-kairos-primary px-3 py-1 text-xs">Inviter</button>
-        </form>
-      </div>
-    {% endfor %}
-  </div>
+  <section class="kairos-card p-5 mb-6">
+    <h2 class="font-medium text-cream mb-3">Résultats</h2>
+    <div class="divide-y divide-cream/10">
+      {% for u in search_results %}
+        <div class="flex justify-between items-center gap-4 h-12">
+          <a href="{{ url_for('social.public_profile', username=u.username) }}" class="text-cream hover:text-lavender transition-colors">@{{ u.username }}</a>
+          <form method="POST" action="{{ url_for('social.add_friend', user_id=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button class="btn-kairos-ghost h-8 px-3 text-sm">Ajouter en ami</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
 {% endif %}
 
 <div class="grid md:grid-cols-2 gap-6">
-  <div class="kairos-card p-5">
-    <h2 class="font-bold text-base mb-3">Demandes reçues ({{ incoming_requests|length }})</h2>
-    {% for req in incoming_requests %}
-      <div class="flex justify-between items-center py-2 border-b border-slate-800 text-sm">
-        <span>@{{ req.requester.username }}</span>
-        <div class="flex gap-2">
-          <form method="POST" action="{{ url_for('social.respond_friend', friendship_id=req.id, action='accept') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <button class="px-3 py-1 rounded bg-emerald-600 text-xs">Accepter</button>
-          </form>
-          <form method="POST" action="{{ url_for('social.respond_friend', friendship_id=req.id, action='decline') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <button class="px-3 py-1 rounded bg-slate-800 text-xs">Refuser</button>
-          </form>
+  <section class="kairos-card p-5">
+    <h2 class="font-medium text-cream mb-3">Demandes reçues <span class="text-slate-400 font-normal tabular-nums">{{ incoming_requests|length }}</span></h2>
+    <div class="divide-y divide-cream/10">
+      {% for req in incoming_requests %}
+        <div class="flex justify-between items-center gap-4 h-12">
+          <span class="text-cream">@{{ req.requester.username }}</span>
+          <div class="flex gap-2">
+            <form method="POST" action="{{ url_for('social.respond_friend', friendship_id=req.id, action='decline') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button class="btn-kairos-quiet h-8 px-3 text-sm">Refuser</button>
+            </form>
+            <form method="POST" action="{{ url_for('social.respond_friend', friendship_id=req.id, action='accept') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button class="btn-kairos-primary h-8 px-3 text-sm">Accepter</button>
+            </form>
+          </div>
         </div>
-      </div>
-    {% endfor %}
-  </div>
+      {% else %}
+        <p class="text-sm text-slate-400">Aucune demande en attente</p>
+      {% endfor %}
+    </div>
+  </section>
 
-  <div class="kairos-card p-5">
-    <h2 class="font-bold text-base mb-3">Mes amis ({{ friends_list|length }})</h2>
-    {% for f in friends_list %}
-      <div class="flex justify-between items-center py-2 border-b border-slate-800 text-sm">
-        <a href="{{ url_for('social.public_profile', username=f.username) }}" class="text-blue-300">@{{ f.username }}</a>
-        <a href="{{ url_for('duels.hub') }}" class="text-xs text-violet-400 hover:underline">Défier en duel →</a>
-      </div>
-    {% endfor %}
-  </div>
+  <section class="kairos-card p-5">
+    <h2 class="font-medium text-cream mb-3">Mes amis <span class="text-slate-400 font-normal tabular-nums">{{ friends_list|length }}</span></h2>
+    <div class="divide-y divide-cream/10">
+      {% for f in friends_list %}
+        <div class="flex justify-between items-center gap-4 h-12">
+          <a href="{{ url_for('social.public_profile', username=f.username) }}" class="text-cream hover:text-lavender transition-colors">@{{ f.username }}</a>
+          <a href="{{ url_for('duels.hub') }}" class="btn-kairos-quiet h-8 px-3 text-sm"><i data-lucide="swords" class="w-4 h-4"></i> Défier</a>
+        </div>
+      {% else %}
+        <p class="text-sm text-slate-400">Cherchez un pseudonyme ci-dessus pour ajouter vos premiers amis</p>
+      {% endfor %}
+    </div>
+  </section>
 </div>
 {% endblock %}

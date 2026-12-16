@@ -1,151 +1,181 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Back-Office — KAIROS{% endblock %}
-{% block admin_title %}Centre de Commandement{% endblock %}
+{% from "_ui.html" import status %}
+{% block title %}Back-office, KAIROS{% endblock %}
+{% block admin_title %}Vue d'ensemble{% endblock %}
 
 {% block admin_content %}
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
-    <p class="text-xs uppercase tracking-wider text-slate-400">Utilisateurs actifs</p>
-    <p class="text-3xl font-extrabold font-mono text-white mt-1">{{ kpis.total_users }}</p>
-    <p class="text-xs text-emerald-400 mt-1">+{{ kpis.new_users_24h }} sur 24h · {{ kpis.banned_users }} banni(s)</p>
+  <div class="kairos-card p-5">
+    <p class="text-sm text-slate-400">Utilisateurs</p>
+    <p class="text-3xl font-medium tabular-nums text-cream mt-2">{{ "{:,}".format(kpis.total_users).replace(",", " ") }}</p>
+    <p class="k-meta mt-2">+{{ kpis.new_users_24h }} sur 24 h, {{ kpis.banned_users }} banni{{ 's' if kpis.banned_users > 1 }}</p>
   </div>
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
-    <p class="text-xs uppercase tracking-wider text-slate-400">Pronostics ouverts</p>
-    <p class="text-3xl font-extrabold font-mono text-blue-400 mt-1">{{ kpis.open_predictions }}</p>
-    <p class="text-xs text-slate-400 mt-1">{{ kpis.pending_review_predictions }} en revue · {{ kpis.closed_awaiting_resolution }} à résoudre</p>
+  <div class="kairos-card p-5">
+    <p class="text-sm text-slate-400">Pronostics ouverts</p>
+    <p class="text-3xl font-medium tabular-nums text-cream mt-2">{{ kpis.open_predictions }}</p>
+    <p class="k-meta mt-2">{{ kpis.pending_review_predictions }} en revue, {{ kpis.closed_awaiting_resolution }} à résoudre</p>
   </div>
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
-    <p class="text-xs uppercase tracking-wider text-slate-400">Volume total engagé</p>
-    <p class="text-3xl font-extrabold font-mono text-emerald-400 mt-1">{{ "{:,}".format(kpis.total_volume).replace(",", " ") }} <span class="text-sm font-sans text-slate-400">pts</span></p>
-    <p class="text-xs text-slate-400 mt-1">{{ kpis.total_votes }} votes · {{ kpis.active_duels }} duel(s) actif(s)</p>
+  <div class="kairos-card p-5">
+    <p class="text-sm text-slate-400">Volume engagé</p>
+    <p class="text-3xl font-medium tabular-nums text-lavender mt-2">{{ "{:,}".format(kpis.total_volume).replace(",", " ") }} <span class="text-base text-slate-400">pts</span></p>
+    <p class="k-meta mt-2">{{ kpis.total_votes }} votes, {{ kpis.active_duels }} duel{{ 's' if kpis.active_duels > 1 }} actif{{ 's' if kpis.active_duels > 1 }}</p>
   </div>
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
-    <p class="text-xs uppercase tracking-wider text-slate-400">Moteur IA & Flux</p>
-    <p class="text-3xl font-extrabold font-mono text-violet-400 mt-1">{{ kpis.ai_predictions_count }}</p>
-    <p class="text-xs text-slate-400 mt-1">
-      Statut :
-      {% if ai_cfg.is_enabled %}<span class="text-emerald-400 font-semibold">Actif</span>{% else %}<span class="text-rose-400 font-semibold">En pause</span>{% endif %}
-      · {{ kpis.active_sources }} sources
+  <div class="kairos-card p-5">
+    <p class="text-sm text-slate-400">Pronostics proposés par l'IA</p>
+    <p class="text-3xl font-medium tabular-nums text-cream mt-2">{{ kpis.ai_predictions_count }}</p>
+    <p class="mt-2 flex items-center gap-3">
+      {% if ai_cfg.is_enabled %}<span class="k-status k-status--positive">Moteur actif</span>{% else %}<span class="k-status k-status--warning">Moteur en pause</span>{% endif %}
+      <span class="k-meta">{{ kpis.active_sources }} sources</span>
     </p>
   </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="text-sm font-bold text-white uppercase tracking-wider">Répartition par catégorie</h2>
-      <span class="text-xs text-slate-400">Temps réel</span>
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
+  {% set cats = chart_metrics.categories %}
+  {% set cat_total = cats.counts|sum %}
+  <section class="kairos-card p-6 lg:col-span-3">
+    <div class="flex items-baseline justify-between gap-4 mb-5">
+      <h2 class="font-medium text-cream">Pronostics par catégorie</h2>
+      <span class="k-meta">{{ cat_total }} au total</span>
     </div>
-    <div class="h-56">
-      <canvas id="adminCategoriesChart"></canvas>
+    {% if cat_total %}
+      <ol class="space-y-4">
+        {% set ranked = [] %}
+        {% for i in range(cats.labels|length) %}{% set _ = ranked.append((cats.counts[i], cats.labels[i])) %}{% endfor %}
+        {% for count, label in ranked|sort(reverse=true) %}
+          {% set pct = (count / cat_total * 100)|round(1) %}
+          <li>
+            <div class="flex justify-between gap-4 text-sm mb-2">
+              <span class="text-slate-200">{{ label }}</span>
+              <span class="text-slate-300 tabular-nums">{{ count }}<span class="text-slate-400"> · {{ pct|round|int }}%</span></span>
+            </div>
+            <span class="k-gauge"><span class="probability-bar {% if not loop.first %}k-bar-muted{% endif %}" style="width: {{ pct }}%"></span></span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="text-sm text-slate-400">Aucun pronostic publié pour l'instant</p>
+    {% endif %}
+  </section>
+
+  {% set ai = chart_metrics.ai_logs %}
+  {% set ai_total = ai.values()|sum %}
+  {% set budget_pct = ((ai_cfg.tokens_used_today / ai_cfg.daily_token_budget * 100) if ai_cfg.daily_token_budget else 0)|round(1) %}
+  <section class="kairos-card p-6 lg:col-span-2">
+    <div class="flex items-baseline justify-between gap-4 mb-5">
+      <h2 class="font-medium text-cream">Moteur IA</h2>
+      <span class="k-meta">{{ ai_total }} générations</span>
     </div>
-  </div>
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5">
-    <div class="flex items-center justify-between mb-3">
-      <h2 class="text-sm font-bold text-white uppercase tracking-wider">Performance du moteur IA</h2>
-      <span class="text-xs text-slate-400 font-mono">{{ "{:,}".format(ai_cfg.tokens_used_today).replace(",", " ") }} / {{ "{:,}".format(ai_cfg.daily_token_budget).replace(",", " ") }} tok</span>
+    {% if ai_total %}
+      <dl class="divide-y divide-cream/10 text-sm">
+        {% for key in ['success', 'queued_human_review', 'rejected_low_score', 'duplicate', 'error'] %}
+          {% if ai.get(key) %}
+            <div class="flex items-center justify-between h-10">
+              <dt>{{ status(key) }}</dt>
+              <dd class="text-slate-200 tabular-nums">{{ ai[key] }}<span class="text-slate-400"> · {{ (ai[key] / ai_total * 100)|round|int }}%</span></dd>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </dl>
+    {% else %}
+      <p class="text-sm text-slate-400">Le moteur n'a encore rien généré</p>
+    {% endif %}
+    <div class="mt-6 pt-5 border-t border-cream/10">
+      <div class="flex justify-between gap-4 text-sm mb-2">
+        <span class="text-slate-400">Budget de tokens du jour</span>
+        <span class="text-slate-300 tabular-nums">{{ "{:,}".format(ai_cfg.tokens_used_today).replace(",", " ") }} / {{ "{:,}".format(ai_cfg.daily_token_budget).replace(",", " ") }}</span>
+      </div>
+      <span class="k-gauge"><span class="probability-bar" style="width: {{ [budget_pct, 100]|min }}%"></span></span>
     </div>
-    <div class="h-56">
-      <canvas id="adminAiStatusChart"></canvas>
-    </div>
-  </div>
+  </section>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5 space-y-5">
-    <div>
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-white">File de validation humaine ({{ pending_predictions|length }})</h2>
-        <a href="{{ url_for('admin.predictions', status='pending_review') }}" class="text-xs text-blue-400 hover:underline">Tout voir</a>
+  <div class="space-y-6">
+    <section class="kairos-card p-5">
+      <div class="flex items-baseline justify-between mb-4">
+        <h2 class="font-medium text-cream">À valider <span class="text-slate-400 font-normal tabular-nums">{{ pending_predictions|length }}</span></h2>
+        <a href="{{ url_for('admin.predictions', status='pending_review') }}" class="text-sm text-slate-300 hover:text-cream transition-colors">Tout voir</a>
       </div>
-      {% if pending_predictions %}
-        <div class="space-y-2.5">
-          {% for pred in pending_predictions %}
-          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
+      <div class="space-y-2">
+        {% for pred in pending_predictions %}
+          <div class="k-row">
             <div class="min-w-0">
-              <p class="text-sm font-semibold text-white truncate">{{ pred.title }}</p>
-              <p class="text-xs text-slate-400">Score IA : {{ pred.ai_quality_score or 'N/A' }}/100 · Clôture {{ pred.closes_at.strftime('%d/%m %H:%M') }}</p>
+              <p class="text-cream truncate">{{ pred.title }}</p>
+              <p class="k-meta mt-0.5">Qualité {{ pred.ai_quality_score or '–' }}/100, clôture le {{ pred.closes_at.strftime('%d/%m à %H:%M') }}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+              <a href="{{ url_for('admin.edit_prediction', prediction_id=pred.id) }}" class="btn-kairos-quiet h-8 px-3 text-sm">Modifier</a>
               <form method="POST" action="{{ url_for('admin.approve_pred', prediction_id=pred.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Approuver</button>
+                <button class="btn-kairos-primary h-8 px-3 text-sm">Approuver</button>
               </form>
-              <a href="{{ url_for('admin.edit_prediction', prediction_id=pred.id) }}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Éditer</a>
             </div>
           </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="text-sm text-slate-400">Aucun pronostic en attente de validation.</p>
-      {% endif %}
-    </div>
-
-    <div class="pt-4 border-t border-slate-800">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-white">Pronostics clôturés à résoudre ({{ awaiting_resolution|length }})</h2>
-        <a href="{{ url_for('admin.predictions', status='closed') }}" class="text-xs text-blue-400 hover:underline">Gérer</a>
-      </div>
-      {% if awaiting_resolution %}
-        <div class="space-y-2.5">
-          {% for pred in awaiting_resolution %}
-          <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-white truncate">{{ pred.title }}</p>
-              <p class="text-xs text-amber-300">{{ pred.status|upper }} · {{ pred.participants_count }} participants · {{ pred.total_pool }} pts</p>
-            </div>
-            <a href="{{ url_for('admin.predictions', status=pred.status) }}" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0">Résoudre</a>
-          </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="text-sm text-slate-400">Tous les pronostics clôturés sont résolus.</p>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="bg-surface border border-slate-800 rounded-2xl p-5 space-y-5">
-    <div>
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-white">Signalements ouverts ({{ open_reports|length }})</h2>
-        <a href="{{ url_for('admin.reports') }}" class="text-xs text-blue-400 hover:underline">Modérer</a>
-      </div>
-      {% if open_reports %}
-        <div class="space-y-2">
-          {% for rep in open_reports %}
-          <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-white truncate">[{{ rep.target_type }} #{{ rep.target_id }}] {{ rep.reason }}</p>
-              <p class="text-xs text-slate-400">Par @{{ rep.reporter.username }} · {{ rep.created_at.strftime('%d/%m %H:%M') }}</p>
-            </div>
-            <a href="{{ url_for('admin.reports') }}" class="px-2.5 py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 text-xs font-semibold shrink-0">Traiter</a>
-          </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="text-sm text-slate-400">Aucun signalement en attente.</p>
-      {% endif %}
-    </div>
-
-    <div class="pt-4 border-t border-slate-800">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-white">Dernières actions d'audit</h2>
-        <a href="{{ url_for('admin.audit_logs') }}" class="text-xs text-blue-400 hover:underline">Historique complet</a>
-      </div>
-      <div class="space-y-2 text-xs">
-        {% for log in recent_logs %}
-        <div class="flex items-center justify-between py-1.5 border-b border-slate-800/60">
-          <div>
-            <span class="font-mono text-blue-300">{{ log.action }}</span>
-            <span class="text-slate-400">par {{ log.admin.username if log.admin else 'Système' }}</span>
-          </div>
-          <span class="text-slate-500 font-mono">{{ log.created_at.strftime('%d/%m %H:%M') }}</span>
-        </div>
         {% else %}
-        <p class="text-slate-400">Aucune action enregistrée pour le moment.</p>
+          <p class="text-sm text-slate-400">Rien à valider</p>
         {% endfor %}
       </div>
-    </div>
+    </section>
+
+    <section class="kairos-card p-5">
+      <div class="flex items-baseline justify-between mb-4">
+        <h2 class="font-medium text-cream">À résoudre <span class="text-slate-400 font-normal tabular-nums">{{ awaiting_resolution|length }}</span></h2>
+        <a href="{{ url_for('admin.predictions', status='closed') }}" class="text-sm text-slate-300 hover:text-cream transition-colors">Gérer</a>
+      </div>
+      <div class="space-y-2">
+        {% for pred in awaiting_resolution %}
+          <div class="k-row">
+            <div class="min-w-0">
+              <p class="text-cream truncate">{{ pred.title }}</p>
+              <p class="mt-0.5 flex items-center gap-3">{{ status(pred.status) }}<span class="k-meta">{{ pred.participants_count }} participants, {{ "{:,}".format(pred.total_pool).replace(",", " ") }} pts</span></p>
+            </div>
+            <a href="{{ url_for('admin.predictions', status=pred.status) }}" class="btn-kairos-ghost h-8 px-3 text-sm shrink-0">Résoudre</a>
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-400">Tous les pronostics clôturés sont résolus</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="kairos-card p-5">
+      <div class="flex items-baseline justify-between mb-4">
+        <h2 class="font-medium text-cream">Signalements ouverts <span class="text-slate-400 font-normal tabular-nums">{{ open_reports|length }}</span></h2>
+        <a href="{{ url_for('admin.reports') }}" class="text-sm text-slate-300 hover:text-cream transition-colors">Modérer</a>
+      </div>
+      <div class="space-y-2">
+        {% for rep in open_reports %}
+          <div class="k-row">
+            <div class="min-w-0">
+              <p class="text-cream truncate">{{ rep.reason }}</p>
+              <p class="k-meta mt-0.5">{{ rep.target_type|capitalize }} {{ rep.target_id }}, signalé par @{{ rep.reporter.username }} le {{ rep.created_at.strftime('%d/%m à %H:%M') }}</p>
+            </div>
+            <a href="{{ url_for('admin.reports') }}" class="btn-kairos-ghost h-8 px-3 text-sm shrink-0">Traiter</a>
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-400">Aucun signalement en attente</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="kairos-card p-5">
+      <div class="flex items-baseline justify-between mb-4">
+        <h2 class="font-medium text-cream">Dernières actions</h2>
+        <a href="{{ url_for('admin.audit_logs') }}" class="text-sm text-slate-300 hover:text-cream transition-colors">Journal complet</a>
+      </div>
+      <div class="divide-y divide-cream/10 text-sm">
+        {% for log in recent_logs %}
+          <div class="flex items-center justify-between gap-4 h-10">
+            <p class="min-w-0 truncate"><span class="font-mono text-slate-200">{{ log.action }}</span> <span class="text-slate-400">par {{ log.admin.username if log.admin else 'le système' }}</span></p>
+            <span class="k-meta shrink-0">{{ log.created_at.strftime('%d/%m %H:%M') }}</span>
+          </div>
+        {% else %}
+          <p class="text-slate-400">Aucune action enregistrée</p>
+        {% endfor %}
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}

@@ -1,82 +1,110 @@
 {% extends "base.html" %}
+{% from "_ui.html" import status %}
 {% block content %}
 <div class="grid lg:grid-cols-3 gap-6">
   <div class="lg:col-span-2 space-y-6">
-    <div class="kairos-card p-6">
-      <div class="flex items-center gap-2 text-xs mb-3">
-        <span class="px-2.5 py-1 rounded bg-blue-500/20 text-blue-300">{{ prediction.category.name }}</span>
-        {% if prediction.is_ai_generated %}<span class="px-2.5 py-1 rounded bg-violet-500/20 text-violet-300">Généré par IA</span>{% endif %}
-        <span class="text-slate-400">Clôture : {{ prediction.closes_at.strftime('%d/%m/%Y %H:%M') }} UTC</span>
+    <article class="kairos-card p-6 md:p-8">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-400 mb-4">
+        <span>{{ prediction.category.name }}</span>
+        {{ status(prediction.status) }}
+        {% if prediction.is_ai_generated %}<span>Proposé par l'IA</span>{% endif %}
+        <span class="tabular-nums">Clôture le {{ prediction.closes_at.strftime('%d/%m/%Y à %H:%M') }} UTC</span>
       </div>
-      <h1 class="text-2xl font-bold mb-4">{{ prediction.title }}</h1>
-      <p class="text-slate-300 text-sm leading-relaxed mb-6">{{ prediction.description }}</p>
-
-      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-1.5">
-        <p><strong class="text-slate-200">Règle de résolution :</strong> {{ prediction.resolution_rule }}</p>
-        <p><strong class="text-slate-200">Source officielle :</strong> {{ prediction.verification_source }}</p>
-      </div>
-    </div>
-
-    <div class="kairos-card p-6">
-      <h2 class="font-bold text-base mb-4">Discussion communautaire ({{ comments|length }})</h2>
-      {% if current_user.is_authenticated %}
-        <form method="POST" action="{{ url_for('predictions.post_comment', slug=prediction.slug) }}" class="mb-6 space-y-3">
-          {{ comment_form.hidden_tag() }}
-          {{ comment_form.content(rows=3, placeholder="Partagez votre analyse...", class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-          {{ comment_form.submit(class="btn-kairos-primary px-4 py-2 text-xs cursor-pointer") }}
-        </form>
+      <h1 class="text-3xl md:text-4xl leading-tight text-cream mb-4">{{ prediction.title }}</h1>
+      {% if prediction.description %}
+        <p class="text-slate-300 leading-7 max-w-2xl">{{ prediction.description }}</p>
       {% endif %}
-      <div class="space-y-3">
-        {% for c in comments %}
-          <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 text-sm">
-            <div class="flex justify-between text-xs text-slate-400 mb-1">
-              <span class="font-semibold text-blue-300">@{{ c.user.username }}</span>
-              <span>{{ c.created_at.strftime('%d/%m %H:%M') }}</span>
+
+      <div class="mt-8 space-y-4">
+        {% for opt in prediction.options %}
+          <div>
+            <div class="flex justify-between gap-4 mb-2">
+              <span class="text-cream">{{ opt.label }}</span>
+              <span class="text-slate-200 tabular-nums">{{ opt.probability_pct }}%<span class="text-slate-400"> · x{{ opt.implied_multiplier }}</span></span>
             </div>
-            <p class="text-slate-200">{{ c.content }}</p>
+            <span class="k-gauge"><span class="probability-bar" style="width: {{ opt.probability_pct }}%"></span></span>
           </div>
         {% endfor %}
       </div>
-    </div>
+
+      <dl class="mt-8 pt-6 border-t border-cream/10 grid md:grid-cols-2 gap-6 text-sm">
+        <div>
+          <dt class="text-slate-400 mb-1">Règle de résolution</dt>
+          <dd class="text-slate-200 leading-6">{{ prediction.resolution_rule }}</dd>
+        </div>
+        <div>
+          <dt class="text-slate-400 mb-1">Source de vérification</dt>
+          <dd class="text-slate-200 leading-6 break-words">{{ prediction.verification_source }}</dd>
+        </div>
+      </dl>
+    </article>
+
+    <section class="kairos-card p-6">
+      <h2 class="font-medium text-cream mb-4">Discussion <span class="text-slate-400 font-normal tabular-nums">{{ comments|length }}</span></h2>
+      {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('predictions.post_comment', slug=prediction.slug) }}" class="mb-6 space-y-3">
+          {{ comment_form.hidden_tag() }}
+          <label for="{{ comment_form.content.id }}" class="sr-only">Votre analyse</label>
+          {{ comment_form.content(rows=3, placeholder="Partagez votre analyse", class="k-input") }}
+          {{ comment_form.submit(value="Publier", class="btn-kairos-ghost h-9 px-4 text-sm cursor-pointer") }}
+        </form>
+      {% endif %}
+      <div class="divide-y divide-cream/10">
+        {% for c in comments %}
+          <div class="py-4 first:pt-0">
+            <div class="flex justify-between gap-4 text-sm mb-1">
+              <a href="{{ url_for('social.public_profile', username=c.user.username) }}" class="text-cream hover:text-lavender transition-colors">@{{ c.user.username }}</a>
+              <span class="text-slate-400 tabular-nums">{{ c.created_at.strftime('%d/%m à %H:%M') }}</span>
+            </div>
+            <p class="text-slate-200 leading-6">{{ c.content }}</p>
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-400">Personne n'a encore commenté ce pronostic</p>
+        {% endfor %}
+      </div>
+    </section>
   </div>
 
-  <div>
-    <div class="kairos-card p-6 sticky top-24">
-      <h2 class="font-bold text-lg mb-4">Engager vos points</h2>
+  <aside>
+    <div class="kairos-card p-6 lg:sticky lg:top-24">
+      <h2 class="text-lg font-medium text-cream mb-4">Placer un pronostic</h2>
       {% if user_vote %}
-        <div class="p-4 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-sm text-emerald-200">
-          Pronostic validé sur <strong>{{ user_vote.option.label }}</strong> ({{ user_vote.points_staked }} pts engagés · Gain potentiel : {{ user_vote.potential_payout }} pts).
+        <div class="k-row flex-col items-start gap-1">
+          <p class="text-cream">Vous avez misé sur « {{ user_vote.option.label }} »</p>
+          <p class="k-meta">{{ user_vote.points_staked }} pts misés, gain possible {{ user_vote.potential_payout }} pts</p>
         </div>
       {% elif prediction.is_bettable and current_user.is_authenticated %}
-        <form method="POST" class="space-y-4">
+        <form method="POST" class="space-y-5">
           {{ vote_form.hidden_tag() }}
-          <div class="space-y-2">
+          <fieldset class="space-y-2">
+            <legend class="k-label">Votre réponse</legend>
             {% for opt in prediction.options %}
-              <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer hover:border-blue-500">
-                <span class="flex items-center gap-2 text-sm">
+              <label class="k-option k-option--boxed flex items-center justify-between gap-3">
+                <span class="flex items-center gap-3 text-cream">
                   <input type="radio" name="option_id" value="{{ opt.id }}" data-multiplier="{{ opt.implied_multiplier }}" required />
                   {{ opt.label }}
                 </span>
-                <span class="text-xs font-bold text-blue-400">{{ opt.probability_pct }}% · x{{ opt.implied_multiplier }}</span>
+                <span class="text-sm text-slate-300 tabular-nums">x{{ opt.implied_multiplier }}</span>
               </label>
             {% endfor %}
-          </div>
+          </fieldset>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Mise ({{ prediction.min_stake }} à {{ prediction.max_stake }} pts)</label>
-            <input id="stake-input" type="number" name="stake" min="{{ prediction.min_stake }}" max="{{ prediction.max_stake }}" value="100" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm" required />
+            <label for="stake-input" class="k-label">Mise, de {{ prediction.min_stake }} à {{ prediction.max_stake }} pts</label>
+            <input id="stake-input" type="number" name="stake" min="{{ prediction.min_stake }}" max="{{ prediction.max_stake }}" value="100" class="k-input tabular-nums" required />
           </div>
-          <div class="flex justify-between text-xs text-slate-300 py-2 border-t border-slate-800">
-            <span>Gain potentiel estimé :</span>
-            <strong id="potential-payout-preview" class="text-emerald-400">180 pts</strong>
+          <div class="flex items-baseline justify-between pt-4 border-t border-cream/10">
+            <span class="text-sm text-slate-400">Gain possible</span>
+            <strong id="potential-payout-preview" class="text-2xl font-medium text-lavender tabular-nums">–</strong>
           </div>
-          <button type="submit" class="w-full btn-kairos-primary py-2.5 text-sm">Confirmer le pronostic</button>
+          <button type="submit" class="w-full btn-kairos-primary h-11 text-sm">Confirmer le pronostic</button>
         </form>
       {% elif not current_user.is_authenticated %}
-        <a href="{{ url_for('auth.login') }}" class="block text-center btn-kairos-primary py-2.5 text-sm">Connectez-vous pour participer</a>
+        <p class="text-sm text-slate-300 mb-4">Connectez-vous pour miser vos points sur ce pronostic</p>
+        <a href="{{ url_for('auth.login') }}" class="w-full btn-kairos-primary h-11 text-sm">Se connecter</a>
       {% else %}
-        <p class="text-sm text-amber-300">Ce pronostic est clôturé.</p>
+        <p class="text-sm text-slate-300">Ce pronostic est clôturé, les mises ne sont plus possibles</p>
       {% endif %}
     </div>
-  </div>
+  </aside>
 </div>
 {% endblock %}

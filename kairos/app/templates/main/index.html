@@ -1,62 +1,87 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="py-10 text-center max-w-4xl mx-auto">
-  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-violet-500/10 border border-violet-500/30 text-violet-300 mb-4">
-    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Propulsé par l'IA d'analyse d'actualité en temps réel
-  </span>
-  <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-5">
-    Anticipez l'actualité mondiale.<br/>
-    <span class="bg-gradient-to-r from-blue-400 to-violet-400 bg-clip-text text-transparent">Mesurez votre intuition.</span>
-  </h1>
-  <p class="text-slate-400 text-lg mb-8">
-    Faites vos pronostics sur la géopolitique, l'économie, la tech et les marchés avec des points virtuels, défiez vos amis en duel et grimpez dans les classements.
-  </p>
-  <div class="flex flex-wrap justify-center gap-4">
-    <a href="{{ url_for('predictions.explore') }}" class="btn-kairos-primary px-6 py-3 text-sm">Explorer les pronostics</a>
-    {% if not current_user.is_authenticated %}
-      <a href="{{ url_for('auth.register') }}" class="px-6 py-3 text-sm rounded-xl border border-slate-700 hover:border-blue-500 transition">Recevoir 1 000 pts gratuits</a>
-    {% endif %}
+{% set lead = featured_predictions[0] if featured_predictions else None %}
+<section class="k-hero grid lg:grid-cols-12 gap-12 lg:gap-16 items-center pt-8 pb-16 md:pt-16 md:pb-24">
+  <div class="{% if lead %}lg:col-span-6{% else %}lg:col-span-8{% endif %}" data-enter>
+    <h1 class="k-hero-title text-cream">Pronostiquez l'actualité mondiale, mesurez votre intuition</h1>
+    <p class="text-lg leading-8 text-slate-300 max-w-xl mt-6">
+      Géopolitique, économie, tech et marchés : misez des points virtuels sur ce qui va arriver, défiez vos amis en duel et grimpez dans les classements
+    </p>
+    <div class="flex flex-wrap items-center gap-3 mt-8">
+      <a href="{{ url_for('predictions.explore') }}" class="btn-kairos-primary h-12 px-5 text-sm">Explorer les pronostics</a>
+      {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register') }}" class="btn-kairos-ghost h-12 px-5 text-sm">Créer un compte, 1 000 pts offerts</a>
+      {% endif %}
+    </div>
   </div>
+
+  {% if lead %}
+  <div class="lg:col-span-6" data-enter>
+    {% set pool = lead.total_pool if lead.total_pool and lead.total_pool > 0 else 1000 %}
+    <article class="k-demo" data-demo data-pool="{{ pool }}" data-stake="100">
+      <header class="flex items-center justify-between gap-4 text-sm text-slate-400">
+        <span>{{ lead.category.name }}</span>
+        <span class="tabular-nums">{{ lead.participants_count }} participants</span>
+      </header>
+      <h2 class="text-xl md:text-2xl leading-snug text-cream font-medium mt-3">{{ lead.title }}</h2>
+
+      <fieldset class="mt-6 space-y-2">
+        <legend class="sr-only">Choisir une réponse</legend>
+        {% for opt in lead.options[:4] %}
+          <label class="k-option" data-option data-p="{{ opt.probability_pct }}" data-mult="{{ opt.implied_multiplier }}" data-label="{{ opt.label }}">
+            <input type="radio" name="demo-option" class="sr-only" />
+            <span class="flex items-baseline justify-between gap-4">
+              <span class="text-cream">{{ opt.label }}</span>
+              <span class="text-sm text-slate-300 tabular-nums"><span data-pct>{{ opt.probability_pct }}</span>%<span class="text-slate-400"> · x{{ opt.implied_multiplier }}</span></span>
+            </span>
+            <span class="k-gauge mt-2"><span class="probability-bar" style="width: {{ opt.probability_pct }}%"></span></span>
+          </label>
+        {% endfor %}
+      </fieldset>
+
+      <footer class="mt-6 pt-4 border-t border-cream/10 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <p class="text-slate-400" data-demo-note>Choisissez une réponse pour simuler une mise de 100 pts</p>
+        <a href="{{ url_for('predictions.detail', slug=lead.slug) }}" class="text-lavender hover:text-cream transition-colors">Voir le pronostic</a>
+      </footer>
+    </article>
+  </div>
+  {% endif %}
 </section>
 
-<section class="mt-8">
-  <div class="flex items-center justify-between mb-6">
-    <h2 class="text-xl font-bold flex items-center gap-2">
-      <i data-lucide="flame" class="w-5 h-5 text-blue-400"></i> Tendances du moment
-    </h2>
-    <a href="{{ url_for('predictions.explore') }}" class="text-sm text-blue-400 hover:underline">Tout voir →</a>
+<section class="pb-8">
+  <div class="flex items-baseline justify-between gap-4 mb-6">
+    <h2 class="text-2xl font-medium text-cream">Tendances du moment</h2>
+    <a href="{{ url_for('predictions.explore') }}" class="text-sm text-slate-300 hover:text-cream transition-colors">Voir tous les pronostics</a>
   </div>
 
-  <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+  <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
     {% for p in featured_predictions %}
       <a href="{{ url_for('predictions.detail', slug=p.slug) }}" class="kairos-card p-5 flex flex-col justify-between">
         <div>
-          <div class="flex items-center justify-between text-xs mb-3">
-            <span class="px-2.5 py-1 rounded-md bg-blue-500/15 text-blue-300 font-medium">{{ p.category.name }}</span>
-            {% if p.is_ai_generated %}
-              <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300">IA · {{ p.ai_quality_score or 88 }}%</span>
-            {% endif %}
+          <div class="flex items-center justify-between gap-4 text-sm text-slate-400 mb-3">
+            <span>{{ p.category.name }}</span>
+            {% if p.is_ai_generated %}<span>Proposé par l'IA</span>{% endif %}
           </div>
-          <h3 class="font-semibold text-base text-white mb-3 line-clamp-2">{{ p.title }}</h3>
-          <div class="space-y-2 mb-4">
+          <h3 class="text-base font-medium leading-snug text-cream mb-4 line-clamp-2">{{ p.title }}</h3>
+          <div class="space-y-3 mb-5">
             {% for opt in p.options[:3] %}
               <div>
-                <div class="flex justify-between text-xs mb-1">
+                <div class="flex justify-between gap-4 text-sm mb-1.5">
                   <span class="text-slate-300">{{ opt.label }}</span>
-                  <span class="font-semibold text-blue-300">{{ opt.probability_pct }}% (x{{ opt.implied_multiplier }})</span>
+                  <span class="text-slate-200 tabular-nums">{{ opt.probability_pct }}%<span class="text-slate-400"> · x{{ opt.implied_multiplier }}</span></span>
                 </div>
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-blue-500 to-violet-500 probability-bar" style="width: {{ opt.probability_pct }}%"></div>
-                </div>
+                <span class="k-gauge"><span class="probability-bar" style="width: {{ opt.probability_pct }}%"></span></span>
               </div>
             {% endfor %}
           </div>
         </div>
-        <div class="pt-3 border-t border-slate-800/80 flex justify-between text-xs text-slate-400">
+        <div class="pt-3 border-t border-cream/10 flex justify-between text-sm text-slate-400 tabular-nums">
           <span>{{ p.participants_count }} participants</span>
-          <span>Pool : {{ p.total_pool }} pts</span>
+          <span>{{ "{:,}".format(p.total_pool).replace(",", " ") }} pts en jeu</span>
         </div>
       </a>
+    {% else %}
+      <p class="text-slate-400">Aucun pronostic ouvert pour l'instant. <a href="{{ url_for('predictions.explore') }}" class="text-lavender">Explorer les archives</a></p>
     {% endfor %}
   </div>
 </section>

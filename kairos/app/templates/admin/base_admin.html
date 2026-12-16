@@ -1,60 +1,54 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div class="mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
   <div>
-    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-300 text-xs font-semibold mb-2">
-      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Back-Office KAIROS · {{ current_user.role|upper }}
-    </div>
-    <h1 class="text-2xl md:text-3xl font-extrabold text-white">{% block admin_title %}Administration{% endblock %}</h1>
+    <p class="text-sm text-slate-400 mb-1">Back-office, rôle {{ current_user.role|capitalize }}</p>
+    <h1 class="text-3xl text-cream">{% block admin_title %}Administration{% endblock %}</h1>
   </div>
   <div class="flex flex-wrap gap-2">
-    <a href="{{ url_for('predictions.create') }}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition inline-flex items-center gap-1.5">
-      <i data-lucide="plus" class="w-4 h-4"></i> Nouveau pronostic
-    </a>
     {% if current_user.is_admin %}
     <form method="POST" action="{{ url_for('admin.ai_run_now') }}" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="include_ingest" value="1">
-      <button type="submit" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition inline-flex items-center gap-1.5">
-        <i data-lucide="sparkles" class="w-4 h-4"></i> Lancer cycle IA
+      <button type="submit" class="btn-kairos-ghost h-10 px-4 text-sm gap-2">
+        <i data-lucide="play" class="w-4 h-4"></i> Lancer un cycle IA
       </button>
     </form>
     {% endif %}
+    <a href="{{ url_for('predictions.create') }}" class="btn-kairos-primary h-10 px-4 text-sm gap-2">
+      <i data-lucide="plus" class="w-4 h-4"></i> Nouveau pronostic
+    </a>
   </div>
 </div>
 
-<div class="flex flex-wrap gap-2 mb-6 pb-4 border-b border-slate-800/80 text-sm">
-  {% set ep = request.endpoint %}
-  <a href="{{ url_for('admin.dashboard') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep == 'admin.dashboard' %}bg-blue-600/20 text-blue-300 border border-blue-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
-    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Vue globale
+{% set ep = request.endpoint %}
+<nav class="k-tabs mb-8 max-w-full overflow-x-auto" aria-label="Sections du back-office">
+  <a href="{{ url_for('admin.dashboard') }}" class="k-tab" {% if ep == 'admin.dashboard' %}aria-current="page"{% endif %}>
+    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Vue d'ensemble
   </a>
-  <a href="{{ url_for('admin.predictions') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep in ('admin.predictions', 'admin.edit_prediction') %}bg-blue-600/20 text-blue-300 border border-blue-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
+  <a href="{{ url_for('admin.predictions') }}" class="k-tab" {% if ep in ('admin.predictions', 'admin.edit_prediction') %}aria-current="page"{% endif %}>
     <i data-lucide="trending-up" class="w-4 h-4"></i> Pronostics
-    {% if admin_pending_predictions_count > 0 %}
-      <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 font-bold">{{ admin_pending_predictions_count }}</span>
-    {% endif %}
+    {% if admin_pending_predictions_count > 0 %}<span class="text-slate-400 tabular-nums">{{ admin_pending_predictions_count }}</span>{% endif %}
   </a>
-  <a href="{{ url_for('admin.users') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep == 'admin.users' %}bg-blue-600/20 text-blue-300 border border-blue-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
+  <a href="{{ url_for('admin.users') }}" class="k-tab" {% if ep == 'admin.users' %}aria-current="page"{% endif %}>
     <i data-lucide="users" class="w-4 h-4"></i> Utilisateurs
   </a>
   {% if current_user.is_admin %}
-  <a href="{{ url_for('admin.ai_console') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep == 'admin.ai_console' %}bg-violet-600/20 text-violet-300 border border-violet-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
-    <i data-lucide="cpu" class="w-4 h-4"></i> Console IA
+  <a href="{{ url_for('admin.ai_console') }}" class="k-tab" {% if ep == 'admin.ai_console' %}aria-current="page"{% endif %}>
+    <i data-lucide="cpu" class="w-4 h-4"></i> Moteur IA
   </a>
-  <a href="{{ url_for('admin.sources') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep == 'admin.sources' %}bg-violet-600/20 text-violet-300 border border-violet-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
-    <i data-lucide="rss" class="w-4 h-4"></i> Sources RSS
+  <a href="{{ url_for('admin.sources') }}" class="k-tab" {% if ep == 'admin.sources' %}aria-current="page"{% endif %}>
+    <i data-lucide="rss" class="w-4 h-4"></i> Sources
   </a>
   {% endif %}
-  <a href="{{ url_for('admin.reports') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep == 'admin.reports' %}bg-blue-600/20 text-blue-300 border border-blue-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
+  <a href="{{ url_for('admin.reports') }}" class="k-tab" {% if ep == 'admin.reports' %}aria-current="page"{% endif %}>
     <i data-lucide="flag" class="w-4 h-4"></i> Signalements
-    {% if admin_open_reports_count > 0 %}
-      <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">{{ admin_open_reports_count }}</span>
-    {% endif %}
+    {% if admin_open_reports_count > 0 %}<span class="k-status k-status--negative tabular-nums">{{ admin_open_reports_count }}</span>{% endif %}
   </a>
-  <a href="{{ url_for('admin.audit_logs') }}" class="px-3.5 py-2 rounded-xl font-medium transition inline-flex items-center gap-1.5 {% if ep == 'admin.audit_logs' %}bg-blue-600/20 text-blue-300 border border-blue-500/40{% else %}bg-surface text-slate-300 border border-slate-800 hover:border-slate-700{% endif %}">
-    <i data-lucide="scroll-text" class="w-4 h-4"></i> Journal d'audit
+  <a href="{{ url_for('admin.audit_logs') }}" class="k-tab" {% if ep == 'admin.audit_logs' %}aria-current="page"{% endif %}>
+    <i data-lucide="scroll-text" class="w-4 h-4"></i> Journal
   </a>
-</div>
+</nav>
 
 {% block admin_content %}{% endblock %}
 {% endblock %}

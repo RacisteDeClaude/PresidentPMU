@@ -1,23 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-md mx-auto kairos-card p-7">
-  <h1 class="text-2xl font-bold mb-2">Connexion à KAIROS</h1>
-  <p class="text-sm text-slate-400 mb-6">Accédez à votre portefeuille de points virtuels et vos duels.</p>
-  <form method="POST" class="space-y-4">
+<div class="max-w-sm mx-auto pt-8">
+  <h1 class="text-3xl text-cream">Connexion</h1>
+  <p class="text-sm text-slate-400 mt-1 mb-8">Retrouvez vos points, vos pronostics et vos duels</p>
+  <form method="POST" class="kairos-card p-6 space-y-5">
     {{ form.hidden_tag() }}
     <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.identifier.label.text }}</label>
-      {{ form.identifier(class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      <label for="{{ form.identifier.id }}" class="k-label">{{ form.identifier.label.text }}</label>
+      {{ form.identifier(class="k-input", autocomplete="username") }}
+      {% for err in form.identifier.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
     </div>
     <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.password.label.text }}</label>
-      {{ form.password(class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white") }}
+      <div class="flex items-baseline justify-between">
+        <label for="{{ form.password.id }}" class="k-label">{{ form.password.label.text }}</label>
+        <a href="{{ url_for('auth.forgot_password') }}" class="text-sm text-slate-400 hover:text-cream transition-colors">Oublié ?</a>
+      </div>
+      {{ form.password(class="k-input", autocomplete="current-password") }}
+      {% for err in form.password.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
     </div>
-    <div class="flex items-center justify-between text-xs text-slate-400">
-      <label class="flex items-center gap-2">{{ form.remember_me() }} Rester connecté</label>
-      <a href="{{ url_for('auth.forgot_password') }}" class="text-blue-400 hover:underline">Mot de passe oublié ?</a>
-    </div>
-    {{ form.submit(class="w-full btn-kairos-primary py-2.5 text-sm cursor-pointer") }}
+    <label class="flex items-center gap-3 text-sm text-slate-300">{{ form.remember_me(class="w-4 h-4") }} Rester connecté</label>
+    {{ form.submit(class="w-full btn-kairos-primary h-11 text-sm cursor-pointer") }}
   </form>
+  <p class="text-sm text-slate-400 text-center mt-6">Pas encore de compte ? <a href="{{ url_for('auth.register') }}" class="text-lavender hover:text-cream transition-colors">Créer un compte</a></p>
 </div>
 {% endblock %}

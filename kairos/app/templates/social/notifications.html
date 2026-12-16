@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">Centre de notifications</h1>
-<div class="space-y-3">
+<h1 class="text-3xl text-cream mb-8">Notifications</h1>
+<div class="kairos-card divide-y divide-cream/10">
   {% for n in notifications %}
-    <div class="kairos-card p-4">
-      <p class="font-semibold text-sm text-white">{{ n.title }}</p>
-      <p class="text-xs text-slate-300 mt-1">{{ n.message }}</p>
-      <span class="text-[11px] text-slate-500">{{ n.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+    <div class="flex items-start justify-between gap-6 px-5 py-4">
+      <div class="min-w-0">
+        <p class="text-cream">{{ n.title }}</p>
+        <p class="text-sm leading-6 text-slate-300 mt-0.5">{{ n.message }}</p>
+      </div>
+      <span class="k-meta shrink-0">{{ n.created_at.strftime('%d/%m à %H:%M') }}</span>
     </div>
   {% else %}
-    <p class="text-sm text-slate-400">Aucune notification.</p>
+    <p class="px-5 py-6 text-slate-400">Rien de nouveau pour l'instant</p>
   {% endfor %}
 </div>
 {% endblock %}

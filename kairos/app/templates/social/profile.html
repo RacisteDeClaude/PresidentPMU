@@ -1,24 +1,40 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="kairos-card p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
-  <div>
-    <h1 class="text-2xl font-bold">{{ profile.display_name }} <span class="text-sm text-slate-400">@{{ target_user.username }}</span></h1>
-    <p class="text-sm text-slate-300 mt-1">{{ profile.bio or "Analyste sur KAIROS." }}</p>
-    <p class="text-xs text-violet-300 mt-2">Rang : {{ profile.level.name }} · {{ profile.points_balance }} pts · Réussite : {{ profile.win_rate }}%</p>
-  </div>
-  {% if current_user.is_authenticated and current_user.id != target_user.id %}
-    <div class="flex gap-2">
-      <form method="POST" action="{{ url_for('social.follow_user', user_id=target_user.id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <button class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold">{{ "Abonné" if is_following else "Suivre" }}</button>
-      </form>
-      {% if not is_friend %}
-        <form method="POST" action="{{ url_for('social.add_friend', user_id=target_user.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <button class="btn-kairos-primary px-4 py-2 text-xs">+ Ajouter en ami</button>
-        </form>
-      {% endif %}
+<section class="kairos-card p-6 md:p-8">
+  <div class="flex flex-wrap items-start justify-between gap-6">
+    <div>
+      <h1 class="text-3xl text-cream">{{ profile.display_name }}</h1>
+      <p class="text-slate-400 mt-1">@{{ target_user.username }}, rang {{ profile.level.name }}</p>
+      <p class="text-slate-300 leading-7 mt-4 max-w-xl">{{ profile.bio or "Ce joueur n'a pas encore écrit de présentation." }}</p>
     </div>
-  {% endif %}
-</div>
+    {% if current_user.is_authenticated and current_user.id != target_user.id %}
+      <div class="flex gap-2">
+        <form method="POST" action="{{ url_for('social.follow_user', user_id=target_user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button class="btn-kairos-ghost h-10 px-4 text-sm">{{ "Abonné" if is_following else "Suivre" }}</button>
+        </form>
+        {% if not is_friend %}
+          <form method="POST" action="{{ url_for('social.add_friend', user_id=target_user.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button class="btn-kairos-primary h-10 px-4 text-sm">Ajouter en ami</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <dl class="grid grid-cols-2 sm:grid-cols-3 gap-6 mt-8 pt-6 border-t border-cream/10">
+    <div>
+      <dt class="text-sm text-slate-400">Points</dt>
+      <dd class="text-3xl font-medium text-cream tabular-nums mt-1">{{ "{:,}".format(profile.points_balance).replace(",", " ") }}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-slate-400">Taux de réussite</dt>
+      <dd class="text-3xl font-medium text-cream tabular-nums mt-1">{{ profile.win_rate }}%</dd>
+    </div>
+    <div class="col-span-2 sm:col-span-1 self-end">
+      <span class="k-gauge"><span class="probability-bar" style="width: {{ profile.win_rate }}%"></span></span>
+    </div>
+  </dl>
+</section>
 {% endblock %}

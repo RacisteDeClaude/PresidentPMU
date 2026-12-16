@@ -1,49 +1,66 @@
 {% extends "base.html" %}
+{% from "_ui.html" import status %}
 {% block content %}
-<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-  <h1 class="text-2xl font-bold">Explorer les pronostics</h1>
-  <a href="{{ url_for('predictions.create') }}" class="btn-kairos-primary px-4 py-2 text-sm">+ Nouveau pronostic</a>
+<div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+  <div>
+    <h1 class="text-3xl text-cream">Explorer les pronostics</h1>
+    <p class="text-sm text-slate-400 mt-1">Filtrez par catégorie ou cherchez un événement</p>
+  </div>
+  <a href="{{ url_for('predictions.create') }}" class="btn-kairos-primary h-10 px-4 text-sm gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Nouveau pronostic</a>
 </div>
 
-<form method="GET" class="kairos-card p-4 mb-6 grid md:grid-cols-4 gap-3">
-  <input type="text" name="q" value="{{ search_q }}" placeholder="Rechercher un événement..." class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm" />
-  <select name="category" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm">
+<form method="GET" class="flex flex-wrap items-center gap-2 mb-8">
+  <label class="relative flex-1 min-w-[240px]">
+    <span class="sr-only">Rechercher</span>
+    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+    <input type="text" name="q" value="{{ search_q }}" placeholder="Rechercher" class="k-input pl-9" />
+  </label>
+  <select name="category" class="k-input w-auto" aria-label="Catégorie">
     <option value="">Toutes les catégories</option>
     {% for cat in categories %}
       <option value="{{ cat.slug }}" {% if category_slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
     {% endfor %}
   </select>
-  <select name="status" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm">
+  <select name="status" class="k-input w-auto" aria-label="Statut">
     <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Ouverts</option>
     <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Résolus</option>
     <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tous</option>
   </select>
-  <button type="submit" class="btn-kairos-primary py-2 text-sm">Filtrer</button>
+  <button type="submit" class="btn-kairos-ghost h-10 px-4 text-sm">Filtrer</button>
 </form>
 
-<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
   {% for p in pagination.items %}
     <a href="{{ url_for('predictions.detail', slug=p.slug) }}" class="kairos-card p-5 flex flex-col justify-between">
       <div>
-        <div class="flex justify-between text-xs mb-2">
-          <span class="text-blue-400 font-medium">{{ p.category.name }}</span>
-          <span class="text-slate-400 uppercase">{{ p.status }}</span>
+        <div class="flex items-center justify-between gap-4 mb-3">
+          <span class="text-sm text-slate-400">{{ p.category.name }}</span>
+          {{ status(p.status) }}
         </div>
-        <h2 class="font-semibold text-white mb-3">{{ p.title }}</h2>
-        <div class="space-y-2 mb-4">
+        <h2 class="text-base font-medium leading-snug text-cream mb-4">{{ p.title }}</h2>
+        <div class="space-y-3 mb-5">
           {% for opt in p.options %}
-            <div class="flex justify-between text-xs bg-slate-900/70 px-3 py-1.5 rounded-lg">
-              <span>{{ opt.label }}</span>
-              <span class="text-blue-300 font-semibold">{{ opt.probability_pct }}%</span>
+            <div>
+              <div class="flex justify-between gap-4 text-sm mb-1.5">
+                <span class="text-slate-300">{{ opt.label }}</span>
+                <span class="text-slate-200 tabular-nums">{{ opt.probability_pct }}%</span>
+              </div>
+              <span class="k-gauge"><span class="probability-bar" style="width: {{ opt.probability_pct }}%"></span></span>
             </div>
           {% endfor %}
         </div>
       </div>
-      <div class="text-xs text-slate-400 flex justify-between pt-3 border-t border-slate-800">
-        <span>{{ p.participants_count }} joueurs</span>
-        <span>{{ p.total_pool }} pts engagés</span>
+      <div class="pt-3 border-t border-cream/10 flex justify-between text-sm text-slate-400 tabular-nums">
+        <span>{{ p.participants_count }} participants</span>
+        <span>{{ "{:,}".format(p.total_pool).replace(",", " ") }} pts en jeu</span>
       </div>
     </a>
+  {% else %}
+    <div class="md:col-span-2 lg:col-span-3 kairos-card p-8 text-center">
+      <p class="text-cream">Aucun pronostic ne correspond à ces filtres</p>
+      <p class="text-sm text-slate-400 mt-1">Élargissez la recherche ou proposez le vôtre</p>
+      <a href="{{ url_for('predictions.create') }}" class="btn-kairos-ghost h-10 px-4 text-sm mt-5">Créer un pronostic</a>
+    </div>
   {% endfor %}
 </div>
 {% endblock %}

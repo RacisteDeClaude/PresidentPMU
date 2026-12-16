@@ -1,66 +1,65 @@
 {% extends "base.html" %}
+{% from "_ui.html" import status %}
 {% block content %}
-<div class="grid lg:grid-cols-3 gap-6">
-  <div class="kairos-card p-6">
-    <h1 class="text-xl font-bold mb-4">Lancer un duel</h1>
-    <form method="POST" class="space-y-4">
+<h1 class="text-3xl text-cream mb-8">Duels</h1>
+<div class="grid lg:grid-cols-3 gap-6 items-start">
+  <section class="kairos-card p-6">
+    <h2 class="text-lg font-medium text-cream mb-5">Lancer un duel</h2>
+    <form method="POST" class="space-y-5">
       {{ form.hidden_tag() }}
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.opponent_id.label.text }}</label>
-        {{ form.opponent_id(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      </div>
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.prediction_id.label.text }}</label>
-        {{ form.prediction_id(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      </div>
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.option_id.label.text }}</label>
-        {{ form.option_id(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      </div>
-      <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.stake_amount.label.text }}</label>
-        {{ form.stake_amount(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      </div>
-      {{ form.submit(class="w-full btn-kairos-primary py-2.5 text-sm cursor-pointer") }}
+      {% for field in [form.opponent_id, form.prediction_id, form.option_id, form.stake_amount] %}
+        <div>
+          <label for="{{ field.id }}" class="k-label">{{ field.label.text }}</label>
+          {{ field(class="k-input") }}
+          {% for err in field.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      {{ form.submit(class="w-full btn-kairos-primary h-11 text-sm cursor-pointer") }}
     </form>
-  </div>
+  </section>
 
   <div class="lg:col-span-2 space-y-6">
-    <div class="kairos-card p-5">
-      <h2 class="font-bold text-base mb-3">Défis reçus en attente ({{ grouped.pending_received|length }})</h2>
-      {% for d in grouped.pending_received %}
-        <div class="p-4 rounded-xl bg-slate-900/70 border border-violet-500/30 mb-3">
-          <p class="text-sm font-semibold">{{ d.challenger.username }} vous défie ({{ d.stake_amount }} pts)</p>
-          <p class="text-xs text-slate-400 mb-3">{{ d.prediction.title }}</p>
-          <form method="POST" action="{{ url_for('duels.accept', duel_id=d.id) }}" class="flex flex-wrap gap-2">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <select name="option_id" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">
-              {% for opt in d.prediction.options %}
-                <option value="{{ opt.id }}">{{ opt.label }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Accepter</button>
-          </form>
-        </div>
-      {% else %}
-        <p class="text-xs text-slate-400">Aucun défi reçu en attente.</p>
-      {% endfor %}
-    </div>
-
-    <div class="kairos-card p-5">
-      <h2 class="font-bold text-base mb-3">Duels en cours ({{ grouped.active|length }}) & Historique ({{ grouped.completed|length }})</h2>
-      <div class="space-y-2.5 text-sm">
-        {% for d in grouped.active + grouped.completed %}
-          <div class="p-3 rounded-xl bg-slate-900/60 flex justify-between items-center">
-            <div>
-              <span class="font-semibold">@{{ d.challenger.username }} vs @{{ d.opponent.username }}</span>
-              <p class="text-xs text-slate-400">{{ d.prediction.title[:65] }} · Pot : {{ d.stake_amount * 2 }} pts</p>
+    <section class="kairos-card p-5">
+      <h2 class="font-medium text-cream mb-4">Défis reçus <span class="text-slate-400 font-normal tabular-nums">{{ grouped.pending_received|length }}</span></h2>
+      <div class="space-y-2">
+        {% for d in grouped.pending_received %}
+          <div class="k-row flex-wrap">
+            <div class="min-w-0">
+              <p class="text-cream">@{{ d.challenger.username }} vous défie pour {{ d.stake_amount }} pts</p>
+              <p class="k-meta mt-0.5 truncate">{{ d.prediction.title }}</p>
             </div>
-            <span class="px-2.5 py-1 rounded bg-slate-800 text-xs uppercase">{{ d.status }}</span>
+            <form method="POST" action="{{ url_for('duels.accept', duel_id=d.id) }}" class="flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <select name="option_id" class="k-input w-auto min-h-0 h-9" aria-label="Votre réponse">
+                {% for opt in d.prediction.options %}
+                  <option value="{{ opt.id }}">{{ opt.label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn-kairos-primary h-9 px-4 text-sm">Accepter</button>
+            </form>
           </div>
+        {% else %}
+          <p class="text-sm text-slate-400">Aucun défi en attente</p>
         {% endfor %}
       </div>
-    </div>
+    </section>
+
+    <section class="kairos-card p-5">
+      <h2 class="font-medium text-cream mb-4">En cours et terminés <span class="text-slate-400 font-normal tabular-nums">{{ (grouped.active + grouped.completed)|length }}</span></h2>
+      <div class="space-y-2">
+        {% for d in grouped.active + grouped.completed %}
+          <div class="k-row">
+            <div class="min-w-0">
+              <p class="text-cream">@{{ d.challenger.username }} contre @{{ d.opponent.username }}</p>
+              <p class="k-meta mt-0.5 truncate">{{ d.prediction.title }}, {{ d.stake_amount * 2 }} pts en jeu</p>
+            </div>
+            {{ status(d.status) }}
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-400">Lancez votre premier duel avec le formulaire</p>
+        {% endfor %}
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}

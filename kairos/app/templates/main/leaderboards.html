@@ -1,36 +1,38 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">Classements mondiaux</h1>
-<div class="flex flex-wrap gap-2 mb-6">
-  {% for key, label in [('general', 'Général'), ('weekly', 'Hebdomadaire'), ('monthly', 'Mensuel'), ('accuracy', 'Taux de réussite'), ('friends', 'Entre amis')] %}
-    <a href="{{ url_for('main.leaderboards', type=key) }}" class="px-4 py-2 rounded-xl text-xs font-semibold {% if board_type == key %}btn-kairos-primary{% else %}bg-slate-900 border border-slate-800 text-slate-300{% endif %}">
-      {{ label }}
-    </a>
-  {% endfor %}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+  <h1 class="text-3xl text-cream">Classements</h1>
+  <nav class="k-tabs" aria-label="Type de classement">
+    {% for key, label in [('general', 'Général'), ('weekly', 'Semaine'), ('monthly', 'Mois'), ('accuracy', 'Réussite'), ('friends', 'Amis')] %}
+      <a href="{{ url_for('main.leaderboards', type=key) }}" class="k-tab" {% if board_type == key %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
 </div>
 
-<div class="kairos-card overflow-hidden">
-  <table class="w-full text-sm text-left">
-    <thead class="bg-slate-900/90 text-xs uppercase text-slate-400">
+<div class="kairos-card overflow-x-auto">
+  <table class="k-table">
+    <thead>
       <tr>
-        <th class="px-4 py-3">Rang</th>
-        <th class="px-4 py-3">Analyste</th>
-        <th class="px-4 py-3">Niveau</th>
-        <th class="px-4 py-3">Réussite</th>
-        <th class="px-4 py-3 text-right">Points</th>
+        <th class="w-16">Rang</th>
+        <th>Joueur</th>
+        <th class="hidden sm:table-cell">Niveau</th>
+        <th class="num">Réussite</th>
+        <th class="num">Points</th>
       </tr>
     </thead>
-    <tbody class="divide-y divide-slate-800/80">
+    <tbody>
       {% for item in entries %}
-        <tr class="hover:bg-slate-900/40">
-          <td class="px-4 py-3 font-bold">#{{ item.rank }}</td>
-          <td class="px-4 py-3">
-            <a href="{{ url_for('social.public_profile', username=item.username) }}" class="font-semibold text-white hover:text-blue-400">@{{ item.username }}</a>
+        <tr {% if current_user.is_authenticated and item.username == current_user.username %}class="bg-surface"{% endif %}>
+          <td class="tabular-nums {% if item.rank <= 3 %}text-lavender{% else %}text-slate-400{% endif %}">{{ item.rank }}</td>
+          <td>
+            <a href="{{ url_for('social.public_profile', username=item.username) }}" class="text-cream hover:text-lavender transition-colors">@{{ item.username }}</a>
           </td>
-          <td class="px-4 py-3 text-xs">{{ item.level_name }}</td>
-          <td class="px-4 py-3 text-emerald-400">{{ item.win_rate }}%</td>
-          <td class="px-4 py-3 text-right font-bold text-blue-300">{{ item.points }} pts</td>
+          <td class="hidden sm:table-cell text-slate-300">{{ item.level_name }}</td>
+          <td class="num text-slate-200">{{ item.win_rate }}%</td>
+          <td class="num text-cream">{{ "{:,}".format(item.points).replace(",", " ") }}</td>
         </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-slate-400 py-6">Pas encore de joueurs classés ici</td></tr>
       {% endfor %}
     </tbody>
   </table>

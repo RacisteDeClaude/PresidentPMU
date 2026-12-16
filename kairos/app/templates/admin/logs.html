@@ -1,34 +1,32 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Journal d'Audit — Admin KAIROS{% endblock %}
-{% block admin_title %}Journal d'Audit Sécurisé{% endblock %}
+{% block title %}Journal, back-office KAIROS{% endblock %}
+{% block admin_title %}Journal d'audit{% endblock %}
 
 {% block admin_content %}
-<div class="bg-surface border border-slate-800 rounded-2xl overflow-hidden">
-  <div class="overflow-x-auto">
-    <table class="w-full text-left text-xs">
-      <thead class="bg-slate-900/80 uppercase text-slate-400 border-b border-slate-800">
-        <tr>
-          <th class="px-4 py-3">Date (UTC)</th>
-          <th class="px-4 py-3">Opérateur</th>
-          <th class="px-4 py-3">Action</th>
-          <th class="px-4 py-3">Cible</th>
-          <th class="px-4 py-3">Détails</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-800/70">
-        {% for log in pagination.items %}
-        <tr class="hover:bg-slate-900/40">
-          <td class="px-4 py-3 font-mono text-slate-400">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-          <td class="px-4 py-3 font-semibold text-white">{{ '@' + log.admin.username if log.admin else 'Système' }}</td>
-          <td class="px-4 py-3 font-mono text-blue-300">{{ log.action }}</td>
-          <td class="px-4 py-3 text-slate-300">{{ log.target_type or '—' }} {% if log.target_id %}#{{ log.target_id }}{% endif %}</td>
-          <td class="px-4 py-3 font-mono text-slate-400 max-w-md truncate">{{ log.metadata_json or '—' }}</td>
-        </tr>
-        {% else %}
-        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Aucune entrée d'audit.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+<div class="kairos-card overflow-x-auto">
+  <table class="k-table">
+    <thead>
+      <tr>
+        <th>Date, UTC</th>
+        <th>Auteur</th>
+        <th>Action</th>
+        <th>Cible</th>
+        <th>Détails</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in pagination.items %}
+      <tr>
+        <td class="tabular-nums text-slate-400 whitespace-nowrap">{{ log.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+        <td class="text-cream whitespace-nowrap">{{ '@' + log.admin.username if log.admin else 'Système' }}</td>
+        <td class="font-mono text-sm text-slate-200 whitespace-nowrap">{{ log.action }}</td>
+        <td class="text-slate-300 whitespace-nowrap">{{ (log.target_type or '–')|capitalize }}{% if log.target_id %} {{ log.target_id }}{% endif %}</td>
+        <td class="font-mono text-xs text-slate-400 max-w-md truncate">{{ log.metadata_json or '–' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="py-8 text-center text-slate-400">Aucune entrée</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endblock %}

@@ -16,6 +16,7 @@ from app.services.admin_service import (
     adjust_user_points,
     create_news_source,
     delete_news_source,
+    get_admin_chart_metrics,
     get_platform_kpis,
     handle_report,
     toggle_news_source,
@@ -72,6 +73,7 @@ def dashboard():
         .all()
     )
     recent_logs = AdminLog.query.order_by(desc(AdminLog.created_at)).limit(10).all()
+    chart_metrics = get_admin_chart_metrics()
 
     return render_template(
         "admin/dashboard.html",
@@ -81,6 +83,7 @@ def dashboard():
         awaiting_resolution=awaiting_resolution,
         open_reports=open_reports,
         recent_logs=recent_logs,
+        chart_metrics=chart_metrics,
     )
 
 

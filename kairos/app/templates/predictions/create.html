@@ -1,52 +1,73 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-2xl mx-auto kairos-card p-7">
-  <h1 class="text-2xl font-bold mb-6">Créer un nouveau pronostic</h1>
-  <form method="POST" class="space-y-4">
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-3xl text-cream">Créer un pronostic</h1>
+  <p class="text-sm text-slate-400 mt-1 mb-8">Une question claire, des réponses qui ne se recoupent pas et une source qui tranchera</p>
+
+  <form method="POST" class="kairos-card p-6 md:p-8 space-y-8">
     {{ form.hidden_tag() }}
-    <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.title.label.text }}</label>
-      {{ form.title(class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-    </div>
-    <div class="grid md:grid-cols-2 gap-4">
+
+    <section class="space-y-5">
       <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.category_id.label.text }}</label>
-        {{ form.category_id(class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
+        <label for="{{ form.title.id }}" class="k-label">{{ form.title.label.text }}</label>
+        {{ form.title(class="k-input") }}
+        {% for err in form.title.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label for="{{ form.category_id.id }}" class="k-label">{{ form.category_id.label.text }}</label>
+          {{ form.category_id(class="k-input") }}
+        </div>
+        <div>
+          <label for="{{ form.prediction_type.id }}" class="k-label">{{ form.prediction_type.label.text }}</label>
+          {{ form.prediction_type(class="k-input") }}
+        </div>
       </div>
       <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.prediction_type.label.text }}</label>
-        {{ form.prediction_type(class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
+        <label for="{{ form.description.id }}" class="k-label">{{ form.description.label.text }}</label>
+        {{ form.description(rows=3, class="k-input") }}
       </div>
-    </div>
-    <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.description.label.text }}</label>
-      {{ form.description(rows=3, class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-    </div>
-    <div class="grid md:grid-cols-2 gap-3">
-      {{ form.option_1(class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      {{ form.option_2(class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      {{ form.option_3(placeholder="Réponse 3 (optionnel)", class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-      {{ form.option_4(placeholder="Réponse 4 (optionnel)", class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-    </div>
-    <div class="grid md:grid-cols-2 gap-4">
+    </section>
+
+    <fieldset class="pt-6 border-t border-cream/10">
+      <legend class="text-cream font-medium mb-4">Réponses possibles</legend>
+      <div class="grid md:grid-cols-2 gap-4">
+        {% for field in [form.option_1, form.option_2, form.option_3, form.option_4] %}
+          <div>
+            <label for="{{ field.id }}" class="k-label">{{ field.label.text }}</label>
+            {{ field(class="k-input") }}
+            {% for err in field.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="pt-6 border-t border-cream/10 space-y-5">
+      <legend class="text-cream font-medium mb-4">Calendrier et résolution</legend>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label for="{{ form.closes_at.id }}" class="k-label">{{ form.closes_at.label.text }}</label>
+          {{ form.closes_at(class="k-input") }}
+          {% for err in form.closes_at.errors %}<p class="k-field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.expected_resolution_at.id }}" class="k-label">{{ form.expected_resolution_at.label.text }}</label>
+          {{ form.expected_resolution_at(class="k-input") }}
+        </div>
+      </div>
       <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.closes_at.label.text }}</label>
-        {{ form.closes_at(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
+        <label for="{{ form.resolution_rule.id }}" class="k-label">{{ form.resolution_rule.label.text }}</label>
+        {{ form.resolution_rule(rows=2, class="k-input") }}
       </div>
       <div>
-        <label class="block text-xs text-slate-300 mb-1">{{ form.expected_resolution_at.label.text }}</label>
-        {{ form.expected_resolution_at(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
+        <label for="{{ form.verification_source.id }}" class="k-label">{{ form.verification_source.label.text }}</label>
+        {{ form.verification_source(class="k-input") }}
       </div>
+    </fieldset>
+
+    <div class="flex justify-end pt-6 border-t border-cream/10">
+      {{ form.submit(class="btn-kairos-primary h-11 px-5 text-sm cursor-pointer") }}
     </div>
-    <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.resolution_rule.label.text }}</label>
-      {{ form.resolution_rule(rows=2, class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-    </div>
-    <div>
-      <label class="block text-xs text-slate-300 mb-1">{{ form.verification_source.label.text }}</label>
-      {{ form.verification_source(class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm") }}
-    </div>
-    {{ form.submit(class="w-full btn-kairos-primary py-2.5 text-sm cursor-pointer") }}
   </form>
 </div>
 {% endblock %}
