@@ -13,7 +13,7 @@ DB_PATH = os.path.join(BASE_DIR, "instance", "actubet.sqlite")
 
 RSS_FEEDS = [
     "https://www.francetvinfo.fr/titres.rss",
-    "https://www.lemonde.fr/rss/une.xml"
+    "https://www.lemonde.fr/rss/une.xml",
 ]
 
 
@@ -86,7 +86,7 @@ def init_db():
     if cursor.execute("SELECT COUNT(*) FROM utilisateurs").fetchone()[0] == 0:
         cursor.executemany(
             "INSERT INTO utilisateurs (pseudo, solde) VALUES (?, ?)",
-            [("Alex", 1500), ("Camille", 1200)]
+            [("Alex", 1500), ("Camille", 1200)],
         )
 
         initial_events = [
@@ -103,7 +103,7 @@ def init_db():
                 "OUVERT",
                 None,
                 None,
-                1
+                1,
             ),
             (
                 "Fait-il plus de 10°C à Paris aujourd'hui ?",
@@ -118,7 +118,7 @@ def init_db():
                 "OUVERT",
                 None,
                 None,
-                1
+                1,
             ),
             (
                 "Une dépêche d'actualité mentionne-t-elle l'inflation ou les taux de la BCE ?",
@@ -133,7 +133,7 @@ def init_db():
                 "OUVERT",
                 None,
                 None,
-                2
+                2,
             ),
             (
                 "Un article du jour évoque-t-il l'intelligence artificielle ?",
@@ -148,7 +148,7 @@ def init_db():
                 "OUVERT",
                 None,
                 None,
-                1
+                1,
             ),
             (
                 "Une mission spatiale ou fusée fait-elle la une des actualités avant le 15 décembre ?",
@@ -163,16 +163,19 @@ def init_db():
                 "OUVERT",
                 None,
                 None,
-                2
-            )
+                2,
+            ),
         ]
 
-        cursor.executemany("""
+        cursor.executemany(
+            """
             INSERT INTO evenements (
                 titre, description, categorie, source_info, date_cloture,
                 cote_vrai, cote_faux, type_oracle, regle_oracle, statut, resultat, preuve_auto, createur_id
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, initial_events)
+        """,
+            initial_events,
+        )
 
     conn.commit()
     conn.close()
@@ -190,18 +193,33 @@ def fetch_rss_articles():
                     title_el = item.find("title")
                     link_el = item.find("link")
                     if title_el is not None and title_el.text:
-                        articles.append({
-                            "titre": title_el.text.strip(),
-                            "lien": link_el.text.strip() if link_el is not None and link_el.text else "#"
-                        })
+                        articles.append(
+                            {
+                                "titre": title_el.text.strip(),
+                                "lien": (
+                                    link_el.text.strip()
+                                    if link_el is not None and link_el.text
+                                    else "#"
+                                ),
+                            }
+                        )
         except Exception:
             continue
 
     if not articles:
         articles = [
-            {"titre": "La Banque centrale européenne maintient sa vigilance sur l'inflation et les taux", "lien": "#"},
-            {"titre": "Nouveau sommet mondial sur l'intelligence artificielle et la régulation numérique", "lien": "#"},
-            {"titre": "Le budget de l'État débattu à l'Assemblée nationale cette semaine", "lien": "#"}
+            {
+                "titre": "La Banque centrale européenne maintient sa vigilance sur l'inflation et les taux",
+                "lien": "#",
+            },
+            {
+                "titre": "Nouveau sommet mondial sur l'intelligence artificielle et la régulation numérique",
+                "lien": "#",
+            },
+            {
+                "titre": "Le budget de l'État débattu à l'Assemblée nationale cette semaine",
+                "lien": "#",
+            },
         ]
     return articles
 
@@ -210,12 +228,12 @@ def appliquer_resolution(conn, event_id, resultat, preuve):
     """Classe l'événement en VRAI ou FAUX et distribue automatiquement les gains aux parieurs."""
     conn.execute(
         "UPDATE evenements SET statut = 'RESOLU', resultat = ?, preuve_auto = ? WHERE id = ?",
-        (resultat, preuve, event_id)
+        (resultat, preuve, event_id),
     )
 
     paris_ouverts = conn.execute(
         "SELECT * FROM paris WHERE evenement_id = ? AND statut = 'EN_ATTENTE'",
-        (event_id,)
+        (event_id,),
     ).fetchall()
 
     for p in paris_ouverts:
@@ -223,16 +241,15 @@ def appliquer_resolution(conn, event_id, resultat, preuve):
             gain = round(p["mise"] * float(p["cote_prise"]))
             conn.execute(
                 "UPDATE paris SET statut = 'GAGNE', gain = ? WHERE id = ?",
-                (gain, p["id"])
+                (gain, p["id"]),
             )
             conn.execute(
                 "UPDATE utilisateurs SET solde = solde + ? WHERE id = ?",
-                (gain, p["utilisateur_id"])
+                (gain, p["utilisateur_id"]),
             )
         else:
             conn.execute(
-                "UPDATE paris SET statut = 'PERDU', gain = 0 WHERE id = ?",
-                (p["id"],)
+                "UPDATE paris SET statut = 'PERDU', gain = 0 WHERE id = ?", (p["id"],)
             )
 
 
@@ -244,7 +261,9 @@ def verifier_et_classer_actualites():
     3. Si la date de clôture est dépassée sans réalisation -> classe automatiquement en FAUX.
     """
     conn = get_db_connection()
-    ouverts = conn.execute("SELECT * FROM evenements WHERE statut = 'OUVERT'").fetchall()
+    ouverts = conn.execute(
+        "SELECT * FROM evenements WHERE statut = 'OUVERT'"
+    ).fetchall()
     if not ouverts:
         conn.close()
         return []
@@ -265,7 +284,9 @@ def verifier_et_classer_actualites():
         if oracle == "MOTS_CLES_RSS":
             if articles is None:
                 articles = fetch_rss_articles()
-            mots_cles = [normalize_text(m.strip()) for m in regle.split(",") if m.strip()]
+            mots_cles = [
+                normalize_text(m.strip()) for m in regle.split(",") if m.strip()
+            ]
             for art in articles:
                 titre_norm = normalize_text(art["titre"])
                 if any(mc in titre_norm for mc in mots_cles):
@@ -279,7 +300,7 @@ def verifier_et_classer_actualites():
                 try:
                     r = requests.get(
                         "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur",
-                        timeout=3
+                        timeout=3,
                     )
                     if r.status_code == 200:
                         btc_price = float(r.json()["bitcoin"]["eur"])
@@ -288,7 +309,9 @@ def verifier_et_classer_actualites():
             m = re.match(r"bitcoin([<>])(\d+(?:\.\d+)?)", regle.lower())
             if btc_price is not None and m:
                 op, seuil = m.group(1), float(m.group(2))
-                if (op == ">" and btc_price > seuil) or (op == "<" and btc_price < seuil):
+                if (op == ">" and btc_price > seuil) or (
+                    op == "<" and btc_price < seuil
+                ):
                     realise = True
                     preuve = f"Cours constaté en direct : 1 BTC = {btc_price:,.0f} € (seuil {op} {seuil:,.0f} €)"
 
@@ -298,7 +321,7 @@ def verifier_et_classer_actualites():
                 try:
                     r = requests.get(
                         "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current_weather=true",
-                        timeout=3
+                        timeout=3,
                     )
                     if r.status_code == 200:
                         paris_temp = float(r.json()["current_weather"]["temperature"])
@@ -307,19 +330,37 @@ def verifier_et_classer_actualites():
             m = re.match(r"temp([<>])(-?\d+(?:\.\d+)?)", regle.lower())
             if paris_temp is not None and m:
                 op, seuil = m.group(1), float(m.group(2))
-                if (op == ">" and paris_temp > seuil) or (op == "<" and paris_temp < seuil):
+                if (op == ">" and paris_temp > seuil) or (
+                    op == "<" and paris_temp < seuil
+                ):
                     realise = True
                     preuve = f"Relevé météo Paris : {paris_temp}°C (condition {op} {seuil}°C)"
 
         # Si la condition s'est réalisée -> classé VRAI automatiquement
         if realise:
             appliquer_resolution(conn, ev["id"], "VRAI", preuve)
-            resolutions_effectuees.append({"id": ev["id"], "titre": ev["titre"], "resultat": "VRAI", "preuve": preuve})
+            resolutions_effectuees.append(
+                {
+                    "id": ev["id"],
+                    "titre": ev["titre"],
+                    "resultat": "VRAI",
+                    "preuve": preuve,
+                }
+            )
         # Sinon, si la date de clôture est dépassée -> classé FAUX automatiquement
         elif ev["date_cloture"] < today_str:
-            preuve_faux = f"Échéance du {ev['date_cloture']} dépassée sans réalisation constatée."
+            preuve_faux = (
+                f"Échéance du {ev['date_cloture']} dépassée sans réalisation constatée."
+            )
             appliquer_resolution(conn, ev["id"], "FAUX", preuve_faux)
-            resolutions_effectuees.append({"id": ev["id"], "titre": ev["titre"], "resultat": "FAUX", "preuve": preuve_faux})
+            resolutions_effectuees.append(
+                {
+                    "id": ev["id"],
+                    "titre": ev["titre"],
+                    "resultat": "FAUX",
+                    "preuve": preuve_faux,
+                }
+            )
 
     if resolutions_effectuees:
         conn.commit()
@@ -349,7 +390,9 @@ def create_utilisateur():
         return jsonify({"error": "Pseudo obligatoire"}), 400
     conn = get_db_connection()
     try:
-        cur = conn.execute("INSERT INTO utilisateurs (pseudo, solde) VALUES (?, 1000)", (pseudo,))
+        cur = conn.execute(
+            "INSERT INTO utilisateurs (pseudo, solde) VALUES (?, 1000)", (pseudo,)
+        )
         conn.commit()
         new_id = cur.lastrowid
     except sqlite3.IntegrityError:
@@ -400,10 +443,9 @@ def get_evenements():
     conn = get_db_connection()
     events = conn.execute(query, params).fetchall()
     conn.close()
-    return jsonify({
-        "evenements": [dict(e) for e in events],
-        "auto_resolutions": auto_updates
-    })
+    return jsonify(
+        {"evenements": [dict(e) for e in events], "auto_resolutions": auto_updates}
+    )
 
 
 @app.route("/api/evenements/top5", methods=["GET"])
@@ -436,37 +478,56 @@ def create_evenement():
     type_oracle = data.get("type_oracle") or "MOTS_CLES_RSS"
     regle_oracle = (data.get("regle_oracle") or "").strip()
 
-    if not titre or not categorie or not date_cloture or not createur_id or not regle_oracle:
-        return jsonify({"error": "Tous les champs obligatoires (y compris la règle de vérification) doivent être remplis"}), 400
+    if (
+        not titre
+        or not categorie
+        or not date_cloture
+        or not createur_id
+        or not regle_oracle
+    ):
+        return (
+            jsonify(
+                {
+                    "error": "Tous les champs obligatoires (y compris la règle de vérification) doivent être remplis"
+                }
+            ),
+            400,
+        )
 
     cote_vrai = float(data.get("cote_vrai") or 1.85)
     cote_faux = float(data.get("cote_faux") or 1.95)
 
     conn = get_db_connection()
-    cur = conn.execute("""
+    cur = conn.execute(
+        """
         INSERT INTO evenements (
             titre, description, categorie, source_info, date_cloture,
             cote_vrai, cote_faux, type_oracle, regle_oracle, statut, createur_id
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OUVERT', ?)
-    """, (
-        titre,
-        (data.get("description") or "").strip(),
-        categorie,
-        (data.get("source_info") or "Oracle automatique").strip(),
-        date_cloture,
-        round(cote_vrai, 2),
-        round(cote_faux, 2),
-        type_oracle,
-        regle_oracle,
-        int(createur_id)
-    ))
+    """,
+        (
+            titre,
+            (data.get("description") or "").strip(),
+            categorie,
+            (data.get("source_info") or "Oracle automatique").strip(),
+            date_cloture,
+            round(cote_vrai, 2),
+            round(cote_faux, 2),
+            type_oracle,
+            regle_oracle,
+            int(createur_id),
+        ),
+    )
     conn.commit()
     new_id = cur.lastrowid
     conn.close()
 
     # Vérifier immédiatement si la condition est déjà réalisée dans l'actualité
     verifier_et_classer_actualites()
-    return jsonify({"id": new_id, "message": "Marché créé et surveillé automatiquement"}), 201
+    return (
+        jsonify({"id": new_id, "message": "Marché créé et surveillé automatiquement"}),
+        201,
+    )
 
 
 @app.route("/api/evenements/<int:event_id>", methods=["DELETE"])
@@ -482,10 +543,15 @@ def delete_evenement(event_id):
 @app.route("/api/oracle/verifier", methods=["POST"])
 def lancer_verification_oracle():
     resolutions = verifier_et_classer_actualites()
-    return jsonify({
-        "message": f"{len(resolutions)} événement(s) classé(s) automatiquement.",
-        "resolutions": resolutions
-    }), 200
+    return (
+        jsonify(
+            {
+                "message": f"{len(resolutions)} événement(s) classé(s) automatiquement.",
+                "resolutions": resolutions,
+            }
+        ),
+        200,
+    )
 
 
 # --- ROUTES DES PARIS (VRAI / FAUX) ---
@@ -517,26 +583,42 @@ def placer_pari():
         return jsonify({"error": "Choix (VRAI/FAUX) ou mise invalide"}), 400
 
     conn = get_db_connection()
-    ev = conn.execute("SELECT * FROM evenements WHERE id = ?", (evenement_id,)).fetchone()
-    user = conn.execute("SELECT * FROM utilisateurs WHERE id = ?", (utilisateur_id,)).fetchone()
+    ev = conn.execute(
+        "SELECT * FROM evenements WHERE id = ?", (evenement_id,)
+    ).fetchone()
+    user = conn.execute(
+        "SELECT * FROM utilisateurs WHERE id = ?", (utilisateur_id,)
+    ).fetchone()
 
     if not ev or not user:
         conn.close()
         return jsonify({"error": "Événement ou utilisateur introuvable"}), 404
     if ev["statut"] != "OUVERT":
         conn.close()
-        return jsonify({"error": "Cet événement vient d'être classé automatiquement, les paris sont clos."}), 400
+        return (
+            jsonify(
+                {
+                    "error": "Cet événement vient d'être classé automatiquement, les paris sont clos."
+                }
+            ),
+            400,
+        )
     if user["solde"] < mise:
         conn.close()
         return jsonify({"error": "Solde insuffisant"}), 400
 
     cote = float(ev["cote_vrai"] if choix == "VRAI" else ev["cote_faux"])
 
-    conn.execute("UPDATE utilisateurs SET solde = solde - ? WHERE id = ?", (mise, utilisateur_id))
-    conn.execute("""
+    conn.execute(
+        "UPDATE utilisateurs SET solde = solde - ? WHERE id = ?", (mise, utilisateur_id)
+    )
+    conn.execute(
+        """
         INSERT INTO paris (evenement_id, utilisateur_id, choix, mise, cote_prise)
         VALUES (?, ?, ?, ?, ?)
-    """, (evenement_id, utilisateur_id, choix, mise, cote))
+    """,
+        (evenement_id, utilisateur_id, choix, mise, cote),
+    )
     conn.commit()
     conn.close()
 
@@ -550,4 +632,4 @@ def get_actualites_live():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True)
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1")
