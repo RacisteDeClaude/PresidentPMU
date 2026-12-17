@@ -2,10 +2,11 @@ import os
 import re
 import sqlite3
 import unicodedata
-from datetime import datetime, date
 import xml.etree.ElementTree as ET
+from datetime import date
+
 import requests
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, jsonify, render_template, request
 
 app = Flask(__name__)
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
